@@ -46,6 +46,10 @@ export default function Layout() {
       <main>
         <Outlet />
       </main>
+
+      <footer className={styles.footer}>
+        <p>Research prototype, not a clinical diagnostic system.</p>
+      </footer>
     </div>
   );
 }
