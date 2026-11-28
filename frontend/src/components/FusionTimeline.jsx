@@ -88,26 +88,18 @@ export default function FusionTimeline({ rows, current }) {
             <Legend />
             <Line
               dataKey="physio"
-              name="Physiology"
+              name="Physiology Distress Score"
               stroke="#0e9f8e"
-              strokeWidth={1.6}
+              strokeWidth={1.8}
               dot={false}
               isAnimationActive={false}
             />
             <Line
               dataKey="video"
-              name="Video (Upper-Face)"
-              stroke="#c98206"
-              strokeWidth={1.4}
-              strokeDasharray="5 4"
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              dataKey="fused"
-              name="Multimodal Fused"
+              name="Video Distress Score (Upper-Face)"
               stroke="#6d57d8"
-              strokeWidth={2.6}
+              strokeWidth={1.8}
+              strokeDasharray="5 4"
               dot={false}
               isAnimationActive={false}
             />
