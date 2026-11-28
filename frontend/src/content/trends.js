@@ -11,7 +11,7 @@ export const TRENDS_COPY = {
 
   trendTitle: "Temporal Distress Trend Estimation",
   trendSubtitle:
-    "Causal, past-only trend estimation using the Theil-Sen slope on model distress probabilities.",
+    "Causal, past-only trend estimation using the Theil-Sen slope on model Distress Scores.",
 
   caveatTitle: "Prototype Status & Research Caveats",
   caveat:
