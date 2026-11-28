@@ -66,23 +66,23 @@ During this merge, Git resolved the conflicting file by concatenating both versi
 
 ---
 
-## 4. Evaluation Protocol Integrity: Single-Loop vs. True Nested LOSO
+## 4. Evaluation Protocol Integrity: Non-Nested Flat Stacking vs. True Nested LOSO
 
-### Single-Loop Stacking (Pseudo-Nested)
+### Non-Nested Stacking (Original Implementation)
 In `s8_late_fusion.py` and `run_upperface_fusion.py`:
-- Base models generated out-of-fold predictions across the entire cohort $S$.
-- A logistic meta-model was then trained using outer LOSO: for held-out subject $p$, train on $S \setminus \{p\}$.
-- **Leakage Assessment:** When training the meta-model on subject $q \in S \setminus \{p\}$, subject $q$'s base video prediction was produced by a base Random Forest trained on $S \setminus \{q\}$, which **included subject $p$**. This creates an indirect information pathway between the outer test subject and the meta-training set.
+- Base models generated out-of-fold predictions across the entire cohort $S$ once.
+- A logistic meta-model was then evaluated using Leave-One-Subject-Out: for test subject $p$, logistic regression was fitted on the precomputed base predictions of $S \setminus \{p\}$.
+- **Cross-Validation Scope:** This configuration was **strictly non-nested**. When fitting the meta-model on training subject $q \in S \setminus \{p\}$, subject $q$'s base video prediction originated from a base Random Forest trained on $S \setminus \{q\}$, which had trained on outer held-out subject $p$. This violates strict nested cross-validation isolation.
 
 ### True Nested LOSO Verification
-To verify whether this indirect pathway caused optimistic performance inflation, we implemented a strict two-loop nested LOSO:
+To definitively determine whether this non-nested shortcut inflated reported benchmark metrics, we implemented a strict two-loop nested LOSO evaluation:
 - **Outer Loop:** Hold out subject $p$. Training cohort is $S_{\text{train}} = S \setminus \{p\}$ (17 subjects).
-- **Inner Loop:** For each subject $q \in S_{\text{train}}$, train base RF on $S_{\text{train}} \setminus \{q\}$ (16 subjects, zero exposure to $p$). Predict on $q$ to obtain true inner-OOF features.
+- **Inner Loop:** For each subject $q \in S_{\text{train}}$, train a base RF exclusively on $S_{\text{train}} \setminus \{q\}$ (16 subjects, zero exposure to $p$). Predict on $q$ to obtain genuine inner-OOF features.
 - **Meta-Learner:** Fit `LogisticRegression` on inner-OOF features of $S_{\text{train}}$.
-- **Base Retraining:** Fit final base RF on all 17 subjects of $S_{\text{train}}$. Predict on held-out subject $p$.
-- **Outer Prediction:** Pass base predictions of $p$ through meta-learner.
+- **Base Retraining:** Fit the outer base RF on all 17 subjects of $S_{\text{train}}$. Predict on held-out subject $p$.
+- **Outer Prediction:** Pass base predictions of $p$ through the trained meta-learner.
 
-### Empirical Finding
-- **Pseudo-nested Stacked AUC (Upper Face):** 0.967
+### Empirical Finding & Scope Decision
+- **Non-Nested Flat Stacked AUC (Upper Face):** 0.967
 - **True Nested Stacked AUC (Upper Face):** 0.9670 (Pooled: 0.9675)
-- **Conclusion:** While methodologically distinct, the empirical difference on this 18-subject dataset is $< 0.001$ AUC. The pseudo-nested protocol did not produce artificial performance inflation, but True Nested LOSO is the methodologically rigorous standard.
+- **Scientific Conclusion:** While methodologically distinct, the empirical difference on this 18-subject dataset is $< 0.001$ AUC. The flat non-nested evaluation did not artificially inflate the benchmark metrics. However, because neither stacked model nor heuristic blending achieves statistically significant improvement over clean upper-face video alone ($p = 0.701$), **multimodal fusion is formally categorized as future research work**. The system focuses on independent side-by-side modality monitoring rather than claiming an unvalidated composite score.
