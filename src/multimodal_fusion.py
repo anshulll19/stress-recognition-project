@@ -299,9 +299,9 @@ class PhysiologyFirstFusionEngine:
     Parameters
     ----------
     physio_weight : float
-        Default physio contribution when both modalities are OK (default 0.70).
+        Default physio contribution when both modalities are OK (default 0.30).
     video_weight : float
-        Default video contribution when both modalities are OK (default 0.30).
+        Default video contribution when both modalities are OK (default 0.70).
     physio_dropout_threshold : float
         Probability below which a physio DROPOUT result is clamped to 0.5
         before blending (default 0.5; effectively a no-signal prior).
@@ -314,8 +314,8 @@ class PhysiologyFirstFusionEngine:
 
     def __init__(
         self,
-        physio_weight: float = 0.70,
-        video_weight: float = 0.30,
+        physio_weight: float = 0.30,
+        video_weight: float = 0.70,
         physio_dropout_threshold: float = 0.5,
         video_feature_set: str = "upper_face_19",
     ):
@@ -507,9 +507,9 @@ class MultimodalHUDEngine:
     Parameters
     ----------
     physio_weight : float
-        Default physio blend weight (default 0.70).
+        Default physio blend weight (default 0.30).
     video_weight : float
-        Default video blend weight (default 0.30).
+        Default video blend weight (default 0.70).
     use_full_video_features : bool
         If True, use the 23-feature baseline video model instead of the
         recommended 19-feature upper-face model (default False).
@@ -524,8 +524,8 @@ class MultimodalHUDEngine:
 
     def __init__(
         self,
-        physio_weight: float = 0.70,
-        video_weight: float = 0.30,
+        physio_weight: float = 0.30,
+        video_weight: float = 0.70,
         use_full_video_features: bool = False,
         oof_csv_path: Optional[Union[str, Path]] = None,
         fusion_summary_path: Optional[Union[str, Path]] = None,
