@@ -69,17 +69,9 @@ export default function TrajectoryChart() {
             <Line
               dataKey="video"
               name="Video (Upper-Face)"
-              stroke="#c98206"
-              strokeWidth={1.4}
-              strokeDasharray="5 4"
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              dataKey="fused"
-              name="Multimodal Fused"
               stroke="#6d57d8"
-              strokeWidth={2.6}
+              strokeWidth={1.6}
+              strokeDasharray="5 4"
               dot={false}
               isAnimationActive={false}
             />
