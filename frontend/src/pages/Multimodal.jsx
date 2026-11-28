@@ -1,20 +1,36 @@
 import { useMemo, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Activity, AlertCircle, FileVideo, Layers, Upload } from "lucide-react";
 import DecisionPanel from "../components/DecisionPanel";
 import FusionTimeline from "../components/FusionTimeline";
 import data from "../content/fusion/aligned.json";
 import summary from "../content/fusion/summary.json";
 import {
-  FUSION_METHODS,
-  METHOD_DESCRIPTIONS,
-  columnFor,
-  strategyFor,
-} from "../content/fusionConfig";
+  createPhysiologySession,
+  uploadPhysiologyBaseline,
+  calibratePhysiologyBaseline,
+  runPhysiologyTask,
+  analyzeVideo,
+} from "../lib/api";
 import styles from "./Multimodal.module.css";
 
 const SUBJECTS = Object.keys(data.subjects);
 const TOTAL_WINDOWS = Object.values(data.subjects).reduce((n, rows) => n + rows.length, 0);
 const pct = (v) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
 const num = (v) => (v === null || v === undefined ? "—" : Number(v).toFixed(3));
+
+const VIDEO_WEIGHT = 0.70;
+const PHYSIO_WEIGHT = 0.30;
 
 const SUMMARY_COLUMNS = [
   ["method", "Method"],
@@ -30,188 +46,799 @@ const SUMMARY_COLUMNS = [
 ];
 
 export default function Multimodal() {
-  const [subject, setSubject] = useState(SUBJECTS[0]);
-  const [method, setMethod] = useState(FUSION_METHODS[0]);
+  const [activeTab, setActiveTab] = useState("live"); // "live" | "replay"
+
+  // ==========================================
+  // LIVE MULTIMODAL INGESTION STATE
+  // ==========================================
+  // Left: Physiology Live State
+  const [physParticipant, setPhysParticipant] = useState("s10");
+  const [physModel, setPhysModel] = useState("v3"); // "v3" | "v5"
+  const [physT1Bvp, setPhysT1Bvp] = useState(null);
+  const [physT1Eda, setPhysT1Eda] = useState(null);
+  const [physTaskBvp, setPhysTaskBvp] = useState(null);
+  const [physTaskEda, setPhysTaskEda] = useState(null);
+  const [physTaskId, setPhysTaskId] = useState("T2");
+  const [physResult, setPhysResult] = useState(null);
+  const [physLoading, setPhysLoading] = useState(false);
+  const [physError, setPhysError] = useState(null);
+
+  // Right: Video Live State
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoResult, setVideoResult] = useState(null);
+  const [videoLoading, setVideoLoading] = useState(false);
+  const [videoError, setVideoError] = useState(null);
+
+  // Pairing verification checkbox for Weighted Blend
+  const [pairingVerified, setPairingVerified] = useState(false);
+
+  // ==========================================
+  // REPLAY STATE (Legacy Aligned Benchmark)
+  // ==========================================
+  const [replaySubject, setReplaySubject] = useState(SUBJECTS[0]);
   const [win, setWin] = useState(0);
 
   const rows = useMemo(
     () =>
-      data.subjects[subject].map((values) =>
-        Object.fromEntries(data.columns.map((c, i) => [c, values[i]])),
+      data.subjects[replaySubject].map((values) =>
+        Object.fromEntries(data.columns.map((c, i) => [c, values[i]]))
       ),
-    [subject],
+    [replaySubject]
   );
 
   const row = rows[Math.min(win, rows.length - 1)];
   const detection = row.detection_fraction ?? 1;
-  const raw = row[columnFor(method)];
-  const fused = raw === null || raw === undefined ? null : Math.min(1, Math.max(0, raw));
-  const strategy = strategyFor(method, detection);
   const faceOk = detection >= 0.8;
   const truth = row.y_true;
-  const match = fused !== null && truth === (fused >= 0.5 ? 1 : 0);
+
+  // Handlers for Live Physiology
+  const handleRunLivePhysiology = async (e) => {
+    e.preventDefault();
+    if (!physT1Bvp || !physT1Eda || !physTaskBvp || !physTaskEda) {
+      setPhysError("Please select T1 Baseline BVP/EDA files and Task BVP/EDA files.");
+      return;
+    }
+    setPhysLoading(true);
+    setPhysError(null);
+    try {
+      // Create session
+      const sess = await createPhysiologySession({
+        participantId: physParticipant,
+        modelVersion: physModel,
+      });
+      // Upload baseline & calibrate
+      await uploadPhysiologyBaseline({
+        sessionId: sess.session_id,
+        bvpFile: physT1Bvp,
+        edaFile: physT1Eda,
+      });
+      await calibratePhysiologyBaseline(sess.session_id);
+      // Run task
+      const taskRes = await runPhysiologyTask({
+        sessionId: sess.session_id,
+        taskId: physTaskId,
+        bvpFile: physTaskBvp,
+        edaFile: physTaskEda,
+      });
+      setPhysResult(taskRes);
+    } catch (err) {
+      setPhysError(err.message);
+    } finally {
+      setPhysLoading(false);
+    }
+  };
+
+  // Handlers for Live Video
+  const handleRunLiveVideo = async (e) => {
+    e.preventDefault();
+    if (!videoFile) {
+      setVideoError("Please select an MP4 or MOV video file.");
+      return;
+    }
+    setVideoLoading(true);
+    setVideoError(null);
+    try {
+      const vRes = await analyzeVideo({
+        videoFile,
+        participantId: physParticipant,
+      });
+      setVideoResult(vRes);
+    } catch (err) {
+      setVideoError(err.message);
+    } finally {
+      setVideoLoading(false);
+    }
+  };
+
+  // Chart data formatting
+  const livePhysChart = useMemo(() => {
+    if (!physResult || !physResult.windows) return [];
+    return physResult.windows.map((w) => ({
+      name: `W${w.window_index}`,
+      score: w.decision_score,
+      state: w.prediction === 1 ? "STRESS" : "REST",
+      fill: w.prediction === 1 ? "#d63b3b" : "#1fae5b",
+    }));
+  }, [physResult]);
+
+  const liveVideoChart = useMemo(() => {
+    if (!videoResult || !videoResult.windows) return [];
+    return videoResult.windows.map((w) => ({
+      name: `W${w.window_index}`,
+      score: w.reliable ? w.distress_score : null,
+      marker: w.reliable ? null : 0.05,
+      reliable: w.reliable,
+      fill: !w.reliable ? "#b8aed8" : w.distress_score >= 0.5 ? "#d63b3b" : "#1fae5b",
+    }));
+  }, [videoResult]);
+
+  // Combined Assessment derivations (rule-based modality agreement, strictly no score fusion/averaging)
+  const physSummary = physResult?.summary;
+  const physReliable = physSummary?.reliable_windows ?? 0;
+  const physTotal = physSummary?.total_windows ?? 0;
+
+  const physAssessment = useMemo(() => {
+    if (!physResult || physError || !physSummary || physReliable === 0) {
+      return { state: "Unavailable", label: "Unavailable", reliable: physReliable, total: physTotal };
+    }
+    const stressPct = physSummary.stress_percentage ?? 0;
+    const isDistress = stressPct >= 50;
+    return {
+      state: isDistress ? "Distress" : "Rest",
+      label: isDistress ? "Distress" : "Rest",
+      reliable: physReliable,
+      total: physTotal,
+    };
+  }, [physResult, physError, physSummary, physReliable, physTotal]);
+
+  const vidReliable = videoResult?.reliable_windows ?? 0;
+  const vidTotal = videoResult?.total_windows ?? 0;
+
+  const videoAssessment = useMemo(() => {
+    if (!videoResult || videoError || vidReliable === 0) {
+      return { state: "Unavailable", label: "Unavailable", reliable: vidReliable, total: vidTotal };
+    }
+    const reliableWindows = (videoResult.windows || []).filter((w) => w.reliable);
+    if (reliableWindows.length === 0) {
+      return { state: "Unavailable", label: "Unavailable", reliable: 0, total: vidTotal };
+    }
+    const distressCount = reliableWindows.filter(
+      (w) => String(w.predicted_state).toLowerCase() === "distress" || w.predicted_class === 1
+    ).length;
+    const isDistress = distressCount > reliableWindows.length / 2;
+    return {
+      state: isDistress ? "Distress" : "Rest",
+      label: isDistress ? "Distress" : "Rest",
+      reliable: reliableWindows.length,
+      total: vidTotal,
+    };
+  }, [videoResult, videoError, vidReliable, vidTotal]);
+
+  const agreementSummary = useMemo(() => {
+    const p = physAssessment.state;
+    const v = videoAssessment.state;
+    if (p === "Unavailable" && v === "Unavailable") {
+      return { text: "No result available", tone: "neutral" };
+    }
+    if (p === "Unavailable" || v === "Unavailable") {
+      return { text: "Only one modality available", tone: "info" };
+    }
+    if (p === "Distress" && v === "Distress") {
+      return { text: "Both modalities indicate distress", tone: "distress" };
+    }
+    if (p === "Rest" && v === "Rest") {
+      return { text: "Both modalities indicate rest", tone: "rest" };
+    }
+    return { text: "Modalities disagree. Interpret with caution", tone: "warn" };
+  }, [physAssessment.state, videoAssessment.state]);
+
+  const allWarnings = useMemo(() => {
+    const list = [];
+    if (physResult?.warnings && Array.isArray(physResult.warnings)) {
+      physResult.warnings.forEach((w) => list.push(`Physiology: ${w}`));
+    }
+    if (physResult?.session_warnings && Array.isArray(physResult.session_warnings)) {
+      physResult.session_warnings.forEach((w) => list.push(`Physiology: ${w}`));
+    }
+    if (videoResult?.warnings && Array.isArray(videoResult.warnings)) {
+      videoResult.warnings.forEach((w) => list.push(`Video: ${w}`));
+    }
+    return list;
+  }, [physResult, videoResult]);
+
+  // Weighted Blend (heuristic) calculation: 0.70 * video_score + 0.30 * physiology_score
+  const weightedBlend = useMemo(() => {
+    const reliableVideoWin =
+      !videoResult || videoError || !Array.isArray(videoResult.windows)
+        ? []
+        : videoResult.windows.filter(
+            (w) => w.reliable && w.distress_score !== null && w.distress_score !== undefined
+          );
+
+    const hasValidVideo = reliableVideoWin.length > 0;
+    const videoScore = hasValidVideo
+      ? reliableVideoWin.reduce((acc, w) => acc + Number(w.distress_score), 0) /
+        reliableVideoWin.length
+      : null;
+
+    const hasValidPhys =
+      Boolean(physResult) &&
+      !physError &&
+      Boolean(physSummary) &&
+      physReliable > 0 &&
+      physSummary.mean_decision_score !== null &&
+      physSummary.mean_decision_score !== undefined;
+
+    if (!hasValidVideo || !hasValidPhys) {
+      return {
+        status: "unavailable",
+        message: "Blend unavailable",
+        videoScore,
+        physScore: null,
+        blendScore: null,
+      };
+    }
+
+    const usedModel =
+      physSummary.score_type === "raw_svm_decision_function"
+        ? "v5"
+        : physSummary.score_type === "uncalibrated_random_forest_probability"
+        ? "v3"
+        : physModel;
+
+    if (usedModel === "v5") {
+      return {
+        status: "v5_blocked",
+        message: "Blend not available for V5: raw margin is not on a 0-1 scale",
+        videoScore,
+        physScore: physSummary.mean_decision_score,
+        blendScore: null,
+      };
+    }
+
+    const physScore = Number(physSummary.mean_decision_score);
+    const blendScore = VIDEO_WEIGHT * videoScore + PHYSIO_WEIGHT * physScore;
+
+    return {
+      status: "ok",
+      message: null,
+      videoScore,
+      physScore,
+      blendScore,
+    };
+  }, [videoResult, videoError, physResult, physError, physSummary, physReliable, physModel]);
 
   return (
     <div className={styles.page}>
       <header className={styles.head}>
         <div>
-          <h1 className={styles.title}>Multimodal Stress Prediction &amp; Late Fusion</h1>
+          <h1 className={styles.title}>Multimodal Signal Comparison</h1>
           <p className={styles.sub}>
-            Physiology-First decision policy with dynamic quality gating and video fallback
+            Independent side-by-side evaluation of cardiovascular physiology and upper-face video affect
           </p>
         </div>
-        <span className={styles.badge}>Fusion arbitrator · 70:30 validated ratio</span>
+        <span className={styles.badge}>
+          {activeTab === "live" ? "Live Modality Ingestion" : "Replay (historical LSTM results)"}
+        </span>
       </header>
 
-      <section className={styles.controls}>
-        <label className={styles.field}>
-          <span className={styles.label}>Participant ({SUBJECTS.length} Aligned Cohort)</span>
-          <select
-            className={styles.select}
-            value={subject}
-            onChange={(e) => {
-              setSubject(e.target.value);
-              setWin(0);
+      {/* Mode Navigation Toggle */}
+      <div className={styles.tabToggle}>
+        <button
+          type="button"
+          className={`${styles.toggleBtn} ${activeTab === "live" ? styles.toggleBtnActive : ""}`}
+          onClick={() => setActiveTab("live")}
+        >
+          Live Multimodal Analysis
+        </button>
+        <button
+          type="button"
+          className={`${styles.toggleBtn} ${activeTab === "replay" ? styles.toggleBtnActive : ""}`}
+          onClick={() => setActiveTab("replay")}
+        >
+          Replay (historical LSTM results)
+        </button>
+      </div>
+
+      {activeTab === "live" ? (
+        <>
+          {/* Mandatory Coupling Banner (Amendment 6) */}
+          <div
+            className={styles.callout}
+            style={{
+              borderLeft: "4px solid var(--warn)",
+              background: "#fff8e6",
+              color: "#7c4a03",
+              fontWeight: 600,
             }}
           >
-            {SUBJECTS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
+            Not paired: modalities shown independently
+          </div>
 
-        <label className={styles.field}>
-          <span className={styles.label}>Fusion Decision Strategy</span>
-          <select
-            className={styles.select}
-            value={method}
-            onChange={(e) => setMethod(e.target.value)}
+          {/* Mandatory Research Scope Disclaimer (Amendment 6) */}
+          <div
+            className={styles.callout}
+            style={{ borderLeft: "4px solid var(--accent-deep)", background: "var(--accent-soft)" }}
           >
-            {FUSION_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {METHOD_DESCRIPTIONS[m]}
-              </option>
-            ))}
-          </select>
-        </label>
+            <strong>Multimodal Research Scope:</strong> Fusion is future research work; no
+            significant improvement was detected over upper-face video alone (fixed blend p = 0.625,
+            nested stacking p = 0.701, N = 18).
+          </div>
 
-        <label className={styles.field}>
-          <span className={styles.label}>
-            Synchronized Window <span className={styles.rangeVal}>{win}</span>
-          </span>
-          <input
-            className={styles.range}
-            type="range"
-            min={0}
-            max={rows.length - 1}
-            value={win}
-            onChange={(e) => setWin(Number(e.target.value))}
-          />
-        </label>
-      </section>
+          {/* Side-by-side Live Ingestion Columns */}
+          <div className={styles.sideBySideGrid}>
+            {/* Left Column: Live Physiology Result */}
+            <section className={styles.card}>
+              <div className={styles.colHeader}>
+                <h2 className={styles.sectionTitle}>Live Physiology Modality</h2>
+                <span className={`${styles.modalityTag} ${styles.physioTag}`}>
+                  BVP (64 Hz) + EDA (4 Hz)
+                </span>
+              </div>
+              <p className={styles.sub} style={{ marginBottom: "1rem" }}>
+                Deployed runtime pipeline: 30 s temporal windows with 5 s sliding stride.
+              </p>
 
-      <div className={styles.weights}>
-        {strategy.w === null ? (
-          <p className={styles.weightHead}>
-            Arbitration Mode:&nbsp;
-            <strong>Stacked Logistic Meta-Learner (Inner-LOSO Coefficients)</strong>
-          </p>
-        ) : (
-          <>
-            <div className={styles.weightHead}>
-              <span>
-                Physiology Authority: <strong>{Math.round(strategy.w[0] * 100)}%</strong>
-              </span>
-              <span>
-                Video Supporting: <strong>{Math.round(strategy.w[1] * 100)}%</strong>
+              <form onSubmit={handleRunLivePhysiology}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Participant ID</span>
+                    <input
+                      className={styles.select}
+                      type="text"
+                      value={physParticipant}
+                      onChange={(e) => setPhysParticipant(e.target.value)}
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Model</span>
+                    <select
+                      className={styles.select}
+                      value={physModel}
+                      onChange={(e) => setPhysModel(e.target.value)}
+                    >
+                      <option value="v3">V3 Random Forest</option>
+                      <option value="v5">V5 Linear SVM</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "0.75rem" }}>
+                  <label className={styles.dropArea}>
+                    <Upload size={18} color="#0e9f8e" />
+                    <span className={styles.dropText}>T1 BVP (≥180s)</span>
+                    <small>{physT1Bvp ? physT1Bvp.name : "Select CSV"}</small>
+                    <input
+                      type="file"
+                      accept=".csv,.txt"
+                      onChange={(e) => setPhysT1Bvp(e.target.files?.[0] || null)}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                  <label className={styles.dropArea}>
+                    <Upload size={18} color="#0e9f8e" />
+                    <span className={styles.dropText}>T1 EDA (≥180s)</span>
+                    <small>{physT1Eda ? physT1Eda.name : "Select CSV"}</small>
+                    <input
+                      type="file"
+                      accept=".csv,.txt"
+                      onChange={(e) => setPhysT1Eda(e.target.files?.[0] || null)}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "0.75rem" }}>
+                  <label className={styles.dropArea}>
+                    <Upload size={18} color="#0e9f8e" />
+                    <span className={styles.dropText}>{physTaskId} BVP (≥40s)</span>
+                    <small>{physTaskBvp ? physTaskBvp.name : "Select CSV"}</small>
+                    <input
+                      type="file"
+                      accept=".csv,.txt"
+                      onChange={(e) => setPhysTaskBvp(e.target.files?.[0] || null)}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                  <label className={styles.dropArea}>
+                    <Upload size={18} color="#0e9f8e" />
+                    <span className={styles.dropText}>{physTaskId} EDA (≥40s)</span>
+                    <small>{physTaskEda ? physTaskEda.name : "Select CSV"}</small>
+                    <input
+                      type="file"
+                      accept=".csv,.txt"
+                      onChange={(e) => setPhysTaskEda(e.target.files?.[0] || null)}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  className={styles.btnAction}
+                  disabled={physLoading || !physT1Bvp || !physT1Eda || !physTaskBvp || !physTaskEda}
+                >
+                  {physLoading ? "Calibrating & Evaluating…" : "Run Live Physiology Inference"}
+                </button>
+              </form>
+
+              {physError && (
+                <div className={styles.callout} style={{ background: "#fde6e6", color: "#d63b3b", marginTop: "0.75rem" }}>
+                  <strong>Error:</strong> {physError}
+                </div>
+              )}
+
+              {physResult && (
+                <div style={{ marginTop: "1rem" }}>
+                  <div className={styles.metrics}>
+                    <div className={styles.card} style={{ padding: "0.75rem" }}>
+                      <p className={styles.metricLabel}>Dominant State</p>
+                      <p
+                        className={styles.metricValue}
+                        data-tone={physResult.summary?.dominant_state === "distress" ? "high" : "good"}
+                      >
+                        {physResult.summary?.dominant_state?.toUpperCase()}
+                      </p>
+                      <p className={styles.metricNote}>
+                        {physResult.summary?.stress_percentage?.toFixed(1)}% Distress
+                      </p>
+                    </div>
+                    <div className={styles.card} style={{ padding: "0.75rem" }}>
+                      <p className={styles.metricLabel}>Mean Decision Score</p>
+                      <p className={styles.metricValue}>
+                        {num(physResult.summary?.mean_decision_score)}
+                      </p>
+                      <p className={styles.metricNote}>
+                        {physModel === "v3" ? "Vote Score (0-1)" : "SVM Margin"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div style={{ height: "200px", marginTop: "1rem" }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={livePhysChart}>
+                        <CartesianGrid stroke="#e9e9f1" vertical={false} />
+                        <XAxis dataKey="name" stroke="#6b6b7b" />
+                        <YAxis stroke="#6b6b7b" domain={physModel === "v3" ? [0, 1] : ["auto", "auto"]} />
+                        <Tooltip formatter={(v) => [num(v), "Score"]} />
+                        <ReferenceLine y={physModel === "v3" ? 0.5 : 0.0} stroke="#d63b3b" strokeDasharray="3 3" />
+                        <Bar dataKey="score" isAnimationActive={false}>
+                          {livePhysChart.map((e, idx) => (
+                            <Cell key={`phys-${idx}`} fill={e.fill} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Right Column: Live Video Result */}
+            <section className={styles.card}>
+              <div className={styles.colHeader}>
+                <h2 className={styles.sectionTitle}>Live Video Modality</h2>
+                <span className={`${styles.modalityTag} ${styles.videoTag}`}>
+                  Upper-Face (19 Feat · 5 FPS)
+                </span>
+              </div>
+              <p className={styles.sub} style={{ marginBottom: "1rem" }}>
+                Deployed runtime pipeline: 10 s non-overlapping windows (speech confound isolated).
+              </p>
+
+              <form onSubmit={handleRunLiveVideo}>
+                <label className={styles.dropArea} style={{ minHeight: "155px" }}>
+                  <FileVideo size={28} color="#6d57d8" />
+                  <span className={styles.dropText}>Target Video Recording (.mp4, .mov)</span>
+                  <small>{videoFile ? videoFile.name : "Select video recording (≥10s)"}</small>
+                  <input
+                    type="file"
+                    accept=".mp4,.mov,.m4v"
+                    onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                    style={{ display: "none" }}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className={styles.btnAction}
+                  disabled={videoLoading || !videoFile}
+                >
+                  {videoLoading ? "Tracking Landmarks & Scoring…" : "Run Live Video Analysis"}
+                </button>
+              </form>
+
+              {videoError && (
+                <div className={styles.callout} style={{ background: "#fde6e6", color: "#d63b3b", marginTop: "0.75rem" }}>
+                  <strong>Error:</strong> {videoError}
+                </div>
+              )}
+
+              {videoResult && (
+                <div style={{ marginTop: "1rem" }}>
+                  <div className={styles.metrics}>
+                    <div className={styles.card} style={{ padding: "0.75rem" }}>
+                      <p className={styles.metricLabel}>Session Distress Score</p>
+                      <p
+                        className={styles.metricValue}
+                        data-tone={
+                          videoResult.session_summary.mean_distress_score === null
+                            ? undefined
+                            : videoResult.session_summary.mean_distress_score >= 0.5
+                            ? "high"
+                            : "good"
+                        }
+                      >
+                        {num(videoResult.session_summary.mean_distress_score)}
+                      </p>
+                      <p className={styles.metricNote}>
+                        {videoResult.reliable_windows} / {videoResult.total_windows} Reliable
+                      </p>
+                    </div>
+                    <div className={styles.card} style={{ padding: "0.75rem" }}>
+                      <p className={styles.metricLabel}>Quality Gating (≥80%)</p>
+                      <p
+                        className={styles.metricValue}
+                        data-tone={videoResult.unreliable_windows === 0 ? "good" : "warn"}
+                      >
+                        {videoResult.unreliable_windows === 0 ? "100% Valid" : `${videoResult.unreliable_windows} Unreliable`}
+                      </p>
+                      <p className={styles.metricNote}>Unreliable windows marked unavailable</p>
+                    </div>
+                  </div>
+
+                  <div style={{ height: "200px", marginTop: "1rem" }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={liveVideoChart}>
+                        <CartesianGrid stroke="#e9e9f1" vertical={false} />
+                        <XAxis dataKey="name" stroke="#6b6b7b" />
+                        <YAxis stroke="#6b6b7b" domain={[0, 1]} ticks={[0, 0.5, 1]} />
+                        <Tooltip
+                          formatter={(v, name, item) => {
+                            if (!item.payload.reliable) {
+                              return ["Unavailable (<80% face quality)", "Distress Score"];
+                            }
+                            return [num(v), "Distress Score"];
+                          }}
+                        />
+                        <ReferenceLine y={0.5} stroke="#d63b3b" strokeDasharray="3 3" />
+                        <Bar dataKey="score" isAnimationActive={false}>
+                          {liveVideoChart.map((e, idx) => (
+                            <Cell key={`vid-${idx}`} fill={e.fill} />
+                          ))}
+                        </Bar>
+                        <Bar dataKey="marker" fill="#b8aed8" isAnimationActive={false} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Third Panel: Combined Assessment (agreement summary) */}
+          {(physResult || videoResult) && (
+            <section className={styles.assessmentPanel}>
+              <div className={styles.colHeader}>
+                <h2 className={styles.sectionTitle}>Combined Assessment (agreement summary)</h2>
+                <span className={styles.badge}>Independent Agreement</span>
+              </div>
+
+              <div className={styles.assessmentRow}>
+                <div className={styles.modalityBadgeGroup}>
+                  <span className={styles.modalityLabel}>Physiology:</span>
+                  <span
+                    className={styles.stateBadge}
+                    data-state={physAssessment.state.toLowerCase()}
+                  >
+                    {physAssessment.label}
+                  </span>
+                  <span className={styles.windowCount}>
+                    ({physAssessment.reliable} / {physAssessment.total} reliable windows)
+                  </span>
+                </div>
+
+                <div className={styles.modalityBadgeGroup}>
+                  <span className={styles.modalityLabel}>Video:</span>
+                  <span
+                    className={styles.stateBadge}
+                    data-state={videoAssessment.state.toLowerCase()}
+                  >
+                    {videoAssessment.label}
+                  </span>
+                  <span className={styles.windowCount}>
+                    ({videoAssessment.reliable} / {videoAssessment.total} reliable windows)
+                  </span>
+                </div>
+              </div>
+
+              <div className={styles.agreementBox} data-tone={agreementSummary.tone}>
+                <p className={styles.agreementText}>{agreementSummary.text}</p>
+              </div>
+
+              {allWarnings.length > 0 && (
+                <div className={styles.warningList}>
+                  <div className={styles.warningHeader}>
+                    <AlertCircle size={16} />
+                    <span>API Diagnostics & Warnings:</span>
+                  </div>
+                  <ul>
+                    {allWarnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <p className={styles.assessmentFootnote}>
+                Not paired: modalities shown independently. This is an agreement summary, not a fused or validated score. Fusion is future research work.
+              </p>
+            </section>
+          )}
+
+          {/* Weighted Blend (heuristic) Card */}
+          <section className={styles.blendCard}>
+            <div className={styles.colHeader}>
+              <h2 className={styles.sectionTitle}>Weighted Blend (heuristic)</h2>
+              <span className={styles.badge}>0.70 Video + 0.30 Physiology</span>
+            </div>
+
+            <div className={styles.pairingCheckboxRow}>
+              <label className={styles.checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={pairingVerified}
+                  onChange={(e) => setPairingVerified(e.target.checked)}
+                />
+                <span>These recordings are from the same participant and task</span>
+              </label>
+              <span className={pairingVerified ? styles.pairingVerifiedBadge : styles.pairingWarningBadge}>
+                {pairingVerified ? "Pairing verified" : "Pairing not verified"}
               </span>
             </div>
-            <div className={styles.weightBar}>
-              <div className={styles.weightPhys} style={{ width: `${strategy.w[0] * 100}%` }} />
-              <div className={styles.weightVid} style={{ width: `${strategy.w[1] * 100}%` }} />
-            </div>
-          </>
-        )}
-      </div>
 
-      <section className={styles.metrics}>
-        <div className={styles.card}>
-          <p className={styles.metricLabel}>Physiology P(Stress)</p>
-          <p className={styles.metricValue}>{pct(row.p_physio)}</p>
-          <p className={styles.metricNote}>Primary Source</p>
-        </div>
-        <div className={styles.card}>
-          <p className={styles.metricLabel}>Video P(Stress)</p>
-          <p className={styles.metricValue}>{pct(row.p_video)}</p>
-          <p className={styles.metricNote}>Secondary Supporting</p>
-        </div>
-        <div className={styles.card}>
-          <p className={styles.metricLabel}>Fused Decision</p>
-          <p className={styles.metricValue}>{pct(fused)}</p>
-          <p
-            className={styles.metricNote}
-            data-tone={fused === null ? undefined : fused >= 0.5 ? "high" : "good"}
+            {weightedBlend.status === "ok" ? (
+              <div className={styles.blendResultRow}>
+                <div className={styles.card} style={{ padding: "0.75rem 1.25rem", minWidth: "160px" }}>
+                  <p className={styles.metricLabel}>Weighted Blend Score</p>
+                  <p
+                    className={styles.metricValue}
+                    data-tone={weightedBlend.blendScore >= 0.5 ? "high" : "good"}
+                  >
+                    {num(weightedBlend.blendScore)}
+                  </p>
+                </div>
+                <div className={styles.blendInputs}>
+                  <span className={styles.blendInputChip}>
+                    Video ({VIDEO_WEIGHT.toFixed(2)}): <strong>{num(weightedBlend.videoScore)}</strong>
+                  </span>
+                  <span className={styles.blendInputChip}>
+                    Physiology V3 ({PHYSIO_WEIGHT.toFixed(2)}): <strong>{num(weightedBlend.physScore)}</strong>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.blendUnavailable}>
+                {weightedBlend.message}
+              </div>
+            )}
+
+            <p className={styles.assessmentFootnote}>
+              Weighted blend (video 70% / physiology 30%) is a fixed heuristic, not validated. No significant improvement was detected over upper-face video alone (p = 0.625, N = 18). Research prototype, not a clinical diagnostic system.
+            </p>
+          </section>
+        </>
+      ) : (
+        /* ==========================================
+           REPLAY MODE (Historical Aligned Benchmark)
+           ========================================== */
+        <>
+          <div
+            className={styles.callout}
+            style={{ borderLeft: "4px solid var(--accent-deep)", background: "var(--accent-soft)", margin: "0.5rem 0" }}
           >
-            {fused === null ? "—" : fused >= 0.5 ? "STRESS" : "REST"}
-          </p>
-        </div>
-        <div className={styles.card}>
-          <p className={styles.metricLabel}>Ground Truth</p>
-          <p className={styles.metricValue}>{truth === 1 ? "Stress" : "Rest"}</p>
-          <p className={styles.metricNote} data-tone={match ? "good" : "high"}>
-            {match ? "✓ MATCH" : "✗ MISMATCH"}
-          </p>
-        </div>
-      </section>
+            <strong>Replay Notice:</strong> Synchronized offline benchmark predictions (10s non-overlapping windows) evaluated on UBFC-Phys.
+          </div>
 
-      <div className={styles.callout}>
-        <strong>Active Decision Explanation:</strong> {strategy.text}.<br />
-        Quality Gates: BVP/EDA signal nominal (valid hardware recording) · Face landmark detection
-        quality ={" "}
-        <span className={faceOk ? styles.good : styles.warnText}>
-          {faceOk ? "SATISFACTORY (>=80%)" : `DEGRADED (${Math.round(detection * 100)}%)`}
-        </span>
-        .<br />
-        <em>
-          Validation Notice: Probabilities represent synchronized out-of-fold benchmark predictions
-          evaluated on UBFC-Phys. No artificial dropout fallback is simulated on valid benchmark
-          data.
-        </em>
-      </div>
-
-      <DecisionPanel row={row} />
-
-      <FusionTimeline rows={rows} current={Math.min(win, rows.length - 1)} />
-
-      <section className={styles.card}>
-        <h2 className={styles.sectionTitle}>
-          Late Fusion Benchmark Across {SUBJECTS.length} Participants ({TOTAL_WINDOWS} Windows)
-        </h2>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                {SUMMARY_COLUMNS.map(([key, label]) => (
-                  <th key={key}>{label}</th>
+          <section className={styles.controls} style={{ gridTemplateColumns: "1.2fr 2fr" }}>
+            <label className={styles.field}>
+              <span className={styles.label}>Participant ({SUBJECTS.length} Aligned Cohort)</span>
+              <select
+                className={styles.select}
+                value={replaySubject}
+                onChange={(e) => {
+                  setReplaySubject(e.target.value);
+                  setWin(0);
+                }}
+              >
+                {SUBJECTS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {summary.map((r) => (
-                <tr key={r.method}>
-                  {SUMMARY_COLUMNS.map(([key]) => (
-                    <td key={key}>
-                      {key === "method" || key === "n_subjects" ? r[key] : num(r[key])}
-                    </td>
+              </select>
+            </label>
+
+            <label className={styles.field}>
+              <span className={styles.label}>
+                Synchronized Window <span className={styles.rangeVal}>{win}</span>
+              </span>
+              <input
+                className={styles.range}
+                type="range"
+                min={0}
+                max={rows.length - 1}
+                value={win}
+                onChange={(e) => setWin(Number(e.target.value))}
+              />
+            </label>
+          </section>
+
+          <section className={styles.metrics}>
+            <div className={styles.card}>
+              <p className={styles.metricLabel}>Physiology Distress Score</p>
+              <p className={styles.metricValue}>{num(row.p_physio)}</p>
+              <p className={styles.metricNote}>Primary Signal Branch</p>
+            </div>
+            <div className={styles.card}>
+              <p className={styles.metricLabel}>Video Distress Score</p>
+              <p className={styles.metricValue}>{num(row.p_video_upperface ?? row.p_video)}</p>
+              <p className={styles.metricNote}>Upper-Face Action Units</p>
+            </div>
+            <div className={styles.card}>
+              <p className={styles.metricLabel}>Fixed Blend (p_blend_0.3)</p>
+              <p className={styles.metricValue}>{num(row["p_blend_0.3"])}</p>
+              <p className={styles.metricNote}>0.30 Physio + 0.70 Video</p>
+            </div>
+            <div className={styles.card}>
+              <p className={styles.metricLabel}>Ground Truth</p>
+              <p className={styles.metricValue}>{truth === 1 ? "Stress" : "Rest"}</p>
+              <p className={styles.metricNote} data-tone={row.y_true === (row.p_physio >= 0.5 ? 1 : 0) ? "good" : "high"}>
+                {row.y_true === (row.p_physio >= 0.5 ? 1 : 0) ? "✓ MATCH" : "✗ MISMATCH"}
+              </p>
+            </div>
+            <div className={styles.card}>
+              <p className={styles.metricLabel}>Face Detection Quality</p>
+              <p className={styles.metricValue}>{Math.round(detection * 100)}%</p>
+              <p className={styles.metricNote} data-tone={faceOk ? "good" : "high"}>
+                {faceOk ? "SATISFACTORY (≥80%)" : "DEGRADED (<80%)"}
+              </p>
+            </div>
+          </section>
+
+          <DecisionPanel row={row} />
+
+          <FusionTimeline rows={rows} current={Math.min(win, rows.length - 1)} />
+
+          <section className={styles.card}>
+            <h2 className={styles.sectionTitle}>
+              Late Fusion Benchmark Across {SUBJECTS.length} Participants ({TOTAL_WINDOWS} Windows)
+            </h2>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    {SUMMARY_COLUMNS.map(([key, label]) => (
+                      <th key={key}>{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.map((r) => (
+                    <tr key={r.method}>
+                      {SUMMARY_COLUMNS.map(([key]) => (
+                        <td key={key}>
+                          {key === "method" || key === "n_subjects" ? r[key] : num(r[key])}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -115,7 +115,7 @@ export const OVERVIEW = {
   },
 
   trajectory: {
-    title: "Recent Session Stress Probability Trajectory",
+    title: "Recent Session Distress Score Trajectory",
     subtitle:
       "Sample multimodal session trajectory across Rest, Speech, and Math tasks",
     badge: "Subject s3",

@@ -56,6 +56,10 @@ export default function Layout() {
       <main>
         <Outlet context={{ setSource }} />
       </main>
+
+      <footer className={styles.footer}>
+        <p>Research prototype, not a clinical diagnostic system.</p>
+      </footer>
     </div>
   );
 }

@@ -26,17 +26,20 @@ function Branch({ title, pred, assessment }) {
       ) : (
         <>
           <p>Prediction: {nice(pred.label)}</p>
-          {Object.entries(pred.probabilities).map(([key, value]) => (
-            <div key={key} className={styles.bar}>
-              <div className={styles.barHead}>
-                <span>{nice(key)}</span>
-                <strong>{whole(value)}</strong>
+          {Object.entries(pred.probabilities).map(([key, value]) => {
+            if (key === "rest") return null;
+            return (
+              <div key={key} className={styles.bar}>
+                <div className={styles.barHead}>
+                  <span>Distress Score</span>
+                  <strong>{whole(value)}</strong>
+                </div>
+                <div className={styles.track}>
+                  <div className={styles.fill} style={{ width: `${value * 100}%` }} />
+                </div>
               </div>
-              <div className={styles.track}>
-                <div className={styles.fill} style={{ width: `${value * 100}%` }} />
-              </div>
-            </div>
-          ))}
+            );
+          })}
           <p className={styles.note}>
             {pred.flags.includes("quality_not_measured_in_replay")
               ? "Signal quality: not measured in replay data (assumed nominal)"

@@ -253,6 +253,178 @@
   background: var(--accent-soft);
 }
 
+/* Live pipeline specific styles */
+.tabToggle {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.toggleBtn {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+  transition: all 0.15s ease;
+}
+
+.toggleBtnActive {
+  background: var(--accent-deep);
+  color: #ffffff;
+  border-color: var(--accent-deep);
+}
+
+.warningBanner {
+  padding: 0.85rem 1.1rem;
+  background: #fff8e6;
+  border-left: 4px solid var(--warn);
+  font-size: 0.85rem;
+  color: #7c4a03;
+  line-height: 1.5;
+}
+
+.reqBanner {
+  padding: 0.85rem 1.1rem;
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent-deep);
+  font-size: 0.85rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.uploadSection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--gap);
+  margin-top: 1rem;
+}
+
+.dropBox {
+  border: 2px dashed var(--line);
+  padding: 1.25rem;
+  text-align: center;
+  background: var(--bg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 120px;
+  justify-content: center;
+  transition: border-color 0.15s ease;
+}
+
+.dropBox:hover {
+  border-color: var(--accent-deep);
+}
+
+.dropTitle {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.dropSub {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.fileName {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--accent-deep);
+  word-break: break-all;
+}
+
+.btnPrimary {
+  padding: 0.65rem 1.3rem;
+  background: var(--accent-deep);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  border-radius: var(--radius-sm, 2px);
+  transition: opacity 0.15s ease;
+}
+
+.btnPrimary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btnPrimary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btnSecondary {
+  padding: 0.65rem 1.1rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  border-radius: var(--radius-sm, 2px);
+}
+
+.btnSecondary:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.btnSuccess {
+  padding: 0.65rem 1.3rem;
+  background: var(--good);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.btnSuccess:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.errBox {
+  padding: 0.9rem 1.1rem;
+  background: var(--high-bg);
+  color: var(--high);
+  font-size: 0.88rem;
+  border-left: 4px solid var(--high);
+}
+
+.diagPanel {
+  display: grid;
+  gap: 0.5rem;
+  background: #fbfbfd;
+  border: 1px solid var(--line);
+  padding: 1rem;
+  font-size: 0.82rem;
+}
+
+.diagRow {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 0.3rem;
+}
+
+.warnPill {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  background: #fdf1d9;
+  color: #c98206;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+}
+
 @media (max-width: 900px) {
   .controls,
   .body {

@@ -78,26 +78,23 @@ export default function Facial() {
   const detection = row.detection_fraction ?? 1;
   const shift = Math.abs(pFull - pUpper);
 
-  // The Streamlit chart passed the full-face blend (p_blend_0.3) as "Multimodal Fused".
-  // This chart uses the clean upper-face blend so it matches the Overview and the policy.
   const chart = [
     { name: "Physiology (LSTM)", v: row.p_physio, color: "#0e9f8e" },
     { name: "Video Full-Face (23)", v: pFull, color: "#c98206" },
     { name: "Video Upper-Face (19)", v: pUpper, color: "#6d57d8" },
-    { name: "Multimodal Fused", v: row["p_blend_0.3_uf"], color: "#14141a" },
   ];
 
   return (
     <div className={base.page}>
       <header className={base.head}>
         <div>
-          <h1 className={base.title}>Facial Behavioral Analysis &amp; Confound Isolation</h1>
+          <h1 className={base.title}>Facial Behavioral Analysis — Replay (historical LSTM results)</h1>
           <p className={base.sub}>
             Computer vision facial action units with speech-confound isolation (19-feature
             upper-face)
           </p>
         </div>
-        <span className={base.badge}>Supporting inference branch (30% weight)</span>
+        <span className={base.badge}>Replay (historical LSTM results)</span>
       </header>
 
       <fieldset className={own.radios}>
@@ -185,7 +182,7 @@ export default function Facial() {
           </p>
         </div>
         <div className={base.card}>
-          <p className={base.metricLabel}>P(Stress)</p>
+          <p className={base.metricLabel}>Distress Score</p>
           <p className={base.metricValue}>{pct(pShown)}</p>
           <p className={base.metricNote} data-tone={predicted === 1 ? "high" : "good"}>
             {predicted === 1 ? "STRESS" : "REST"}
@@ -210,14 +207,14 @@ export default function Facial() {
       <div className={own.twoCol}>
         <div className={own.side}>
           <section className={base.card}>
-            <h2 className={own.sectionTitle}>Model Comparison</h2>
+            <h2 className={own.sectionTitle}>Model Comparison (Distress Score)</h2>
             <ProbBar
-              label="Full-Face (23-Feat)"
+              label="Full-Face (23-Feat) Distress Score"
               value={pFull}
               tone={pFull >= 0.5 ? "high" : "warm"}
             />
             <ProbBar
-              label="Upper-Face (19-Feat)"
+              label="Upper-Face (19-Feat) Distress Score"
               value={pUpper}
               tone={pUpper >= 0.5 ? "high" : undefined}
             />
@@ -227,7 +224,7 @@ export default function Facial() {
             <p className={`${own.note} ${own.noteWarn}`}>
               <strong>Mouth Speech Confound:</strong>
               <br />
-              Mouth articulation shifts probability by {pct(shift)}.
+              Mouth articulation shifts Distress Score by {pct(shift)}.
             </p>
           ) : (
             <p className={`${own.note} ${own.noteInfo}`}>
@@ -254,7 +251,7 @@ export default function Facial() {
                   stroke="#6b6b7b"
                 />
                 <YAxis type="category" dataKey="name" width={140} stroke="#6b6b7b" />
-                <Tooltip formatter={(v) => [pct(v), "P(Stress)"]} />
+                <Tooltip formatter={(v) => [pct(v), "Distress Score"]} />
                 <ReferenceLine x={0.5} stroke="#6b6b7b" strokeDasharray="3 3" />
                 <Bar dataKey="v" isAnimationActive={false}>
                   {chart.map((c) => (

@@ -188,8 +188,317 @@
   color: var(--ink-2);
 }
 
+.tabToggle {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.toggleBtn {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+  transition: all 0.15s ease;
+}
+
+.toggleBtnActive {
+  background: var(--accent-deep);
+  color: #ffffff;
+  border-color: var(--accent-deep);
+}
+
+.sideBySideGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+
+.colHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.modalityTag {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: var(--radius-pill);
+}
+
+.physioTag {
+  background: #e3f7f4;
+  color: #0e9f8e;
+}
+
+.videoTag {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.dropArea {
+  border: 2px dashed var(--line);
+  padding: 1rem;
+  text-align: center;
+  background: var(--bg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  justify-content: center;
+  min-height: 100px;
+}
+
+.dropArea:hover {
+  border-color: var(--accent-deep);
+}
+
+.dropText {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.btnAction {
+  padding: 0.6rem 1.2rem;
+  background: var(--accent-deep);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.btnAction:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assessmentPanel {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 1rem;
+}
+
+.assessmentRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  align-items: center;
+}
+
+.modalityBadgeGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.modalityLabel {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.stateBadge {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stateBadge[data-state="distress"] {
+  background: #fde6e6;
+  color: #d63b3b;
+  border: 1px solid rgba(214, 59, 59, 0.3);
+}
+
+.stateBadge[data-state="rest"] {
+  background: #e6f9ed;
+  color: #1fae5b;
+  border: 1px solid rgba(31, 174, 91, 0.3);
+}
+
+.stateBadge[data-state="unavailable"] {
+  background: #f0f0f4;
+  color: #6b6b7b;
+  border: 1px solid var(--line);
+}
+
+.windowCount {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.agreementBox {
+  padding: 0.85rem 1.15rem;
+  border-radius: 4px;
+  border-left: 4px solid var(--line);
+  background: var(--bg);
+}
+
+.agreementBox[data-tone="distress"] {
+  background: #fff5f5;
+  border-left-color: #d63b3b;
+}
+
+.agreementBox[data-tone="rest"] {
+  background: #f0faf4;
+  border-left-color: #1fae5b;
+}
+
+.agreementBox[data-tone="warn"] {
+  background: #fff9e6;
+  border-left-color: var(--warn, #e67e22);
+}
+
+.agreementBox[data-tone="info"] {
+  background: var(--accent-soft);
+  border-left-color: var(--accent-deep);
+}
+
+.agreementBox[data-tone="neutral"] {
+  background: #f5f5f7;
+  border-left-color: #8e8e93;
+}
+
+.agreementText {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.warningList {
+  background: #fffdf5;
+  border: 1px solid #faecc5;
+  padding: 0.75rem 1rem;
+  font-size: 0.82rem;
+  color: #7c4a03;
+}
+
+.warningHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.warningList ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.assessmentFootnote {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  margin: 0;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+.blendCard {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 1rem;
+}
+
+.pairingCheckboxRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkboxLabel input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent-deep);
+}
+
+.pairingWarningBadge {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  background: #fff8e6;
+  color: #7c4a03;
+  border: 1px solid rgba(124, 74, 3, 0.25);
+}
+
+.pairingVerifiedBadge {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  background: #e6f9ed;
+  color: #1fae5b;
+  border: 1px solid rgba(31, 174, 91, 0.25);
+}
+
+.blendResultRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.blendInputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.blendInputChip {
+  padding: 0.45rem 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.blendUnavailable {
+  padding: 0.85rem 1.1rem;
+  background: #f5f5f7;
+  border-left: 4px solid #8e8e93;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
 @media (max-width: 900px) {
-  .controls {
+  .controls,
+  .sideBySideGrid {
     grid-template-columns: 1fr;
   }
 }

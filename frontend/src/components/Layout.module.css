@@ -104,6 +104,18 @@
     align-items: stretch;
   }
 }
+<<<<<<< HEAD
+
+.footer {
+  margin-top: calc(var(--gap) * 2);
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+=======
 .status[data-source="recording"] .statusDot {
   background: var(--ink);
 }
+>>>>>>> origin/main

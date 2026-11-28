@@ -80,27 +80,27 @@ def render_tab_fusion(fusion_adapter: MultimodalFusionAdapter):
         )
 
     with m_col3:
-        p_fus = meta["p_fused"]
+        agreement = (p_phys >= 0.5) == (p_vid >= 0.5)
         st.metric(
-            label=f"Fused ({method})",
-            value=f"{p_fus:.1%}",
-            delta="Stress" if p_fus >= 0.5 else "Non-stress",
-            delta_color="inverse" if p_fus >= 0.5 else "normal"
+            label="Modality Concordance",
+            value="CONCORDANT" if agreement else "DISCORDANT",
+            delta="Both Agree" if agreement else "Divergence",
+            delta_color="normal" if agreement else "off"
         )
 
     with m_col4:
         gt_val = pred_res.ground_truth
         gt_text = "Stress (T2/T3)" if gt_val == 1 else "Rest (T1)"
-        is_match = (gt_val == pred_res.predicted_class)
+        phys_match = (gt_val == int(p_phys >= 0.5))
         st.metric(
-            label="Ground Truth Label",
+            label="Ground Truth",
             value=gt_text,
-            delta="MATCH" if is_match else "MISMATCH",
-            delta_color="normal" if is_match else "inverse"
+            delta="Physio Matches" if phys_match else "Physio Mismatch",
+            delta_color="normal" if phys_match else "inverse"
         )
 
-    # Visual Comparison Bar Chart
-    fig = plot_multimodal_comparison(meta["p_physio"], meta["p_video"], meta["p_fused"])
+    # Visual Comparison Bar Chart (Side by Side Unimodal)
+    fig = plot_multimodal_comparison(meta["p_physio"], meta["p_video"])
     st.pyplot(fig)
 
     # Fusion Benchmark Summary Table
