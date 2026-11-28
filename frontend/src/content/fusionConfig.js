@@ -11,7 +11,7 @@ export const FUSION_METHODS = [
 ];
 
 export const METHOD_DESCRIPTIONS = {
-  "blend_0.3_uf": "Physio-First (70%) + Upper-Face Video (30% Clean) · AUC: 0.933",
+  "blend_0.3_uf": "Fixed Late Fusion (30% Physio + 70% Upper-Face Video) · AUC: 0.933",
   "blend_0.3": "Fixed Late Fusion (30% Physio + 70% Full-Face Video) · AUC: 0.996 ⚠",
   "blend_0.2": "Fixed Late Fusion (20% Physio + 80% Full-Face Video) · AUC: 0.995",
   "blend_0.5": "Equal Weighting (50% Physio + 50% Video) · AUC: 0.995",
@@ -36,8 +36,8 @@ export function strategyFor(method, detection) {
   switch (method) {
     case "blend_0.3_uf":
       return {
-        w: [0.7, 0.3],
-        text: "Physiology-First Fixed Blend (70% Physio + 30% Clean Upper-Face Video, Mouth Confound Removed)",
+        w: [0.3, 0.7],
+        text: "Fixed Blend (30% Physio + 70% Clean Upper-Face Video, Mouth Confound Removed)",
       };
     case "blend_0.3":
       return { w: [0.3, 0.7], text: "Benchmark Fixed Blend (30% Physio + 70% Full-Face Video)" };
@@ -67,6 +67,6 @@ export function strategyFor(method, detection) {
     case "physio_only":
       return { w: [1, 0], text: "Unimodal Physiology Only (LSTM Temporal Model)" };
     default:
-      return { w: [0.7, 0.3], text: `Fusion Strategy: ${method}` };
+      return { w: [0.3, 0.7], text: `Fusion Strategy: ${method}` };
   }
 }
