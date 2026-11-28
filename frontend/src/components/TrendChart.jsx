@@ -128,7 +128,7 @@ export default function TrendChart({
               tickFormatter={(v) => v.toFixed(1)}
               tick={{ fill: COLORS.text, fontSize: 12 }}
               label={{
-                value: "Distress probability",
+                value: "Distress Score",
                 angle: -90,
                 position: "insideLeft",
                 offset: 12,
