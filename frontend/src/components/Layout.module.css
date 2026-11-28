@@ -104,6 +104,7 @@
     align-items: stretch;
   }
 }
+<<<<<<< HEAD
 
 .footer {
   margin-top: calc(var(--gap) * 2);
@@ -113,3 +114,8 @@
   font-size: 0.85rem;
   color: var(--ink-2);
 }
+=======
+.status[data-source="recording"] .statusDot {
+  background: var(--ink);
+}
+>>>>>>> origin/main

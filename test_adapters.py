@@ -51,10 +51,8 @@ class TestStressDemoAdapters(unittest.TestCase):
         self.assertEqual(len(u_oof), 11760)
 
         # Video
-        self.assertTrue(self.video.windows_path.exists())
-        v_df = self.video.load_windows()
-        self.assertEqual(len(v_df), 972)
-        self.assertEqual(v_df["subject_id"].nunique(), 18)
+        video_model_path = self.root / "models" / "video_distress_upperface.joblib"
+        self.assertTrue(video_model_path.exists())
         print("✓ All dataset schemas verified.")
 
     # Test 2: Model loading and inference smoke tests
@@ -77,12 +75,12 @@ class TestStressDemoAdapters(unittest.TestCase):
         self.assertIn(u_res.predicted_class, [0, 1])
 
         # Video Model
-        self.assertTrue(self.video.is_model_available())
-        v_model = self.video.load_model()
-        self.assertIsNotNone(v_model)
-        dummy_video = np.zeros(23, dtype=float)
-        v_res = self.video.predict(dummy_video)
-        self.assertIn(v_res.predicted_class, [0, 1])
+        self.assertIsNotNone(self.video.model)
+        self.assertIsNotNone(self.video.scaler)
+        self.assertIsNotNone(self.video.extractor)
+        dummy_video = np.zeros((1, 19), dtype=float)
+        v_pred = int(self.video.model.predict(dummy_video)[0])
+        self.assertIn(v_pred, [0, 1])
         print("✓ Model loading and inference smoke tests passed.")
 
     # Test 3: Input shape and feature order validation
@@ -98,11 +96,11 @@ class TestStressDemoAdapters(unittest.TestCase):
         self.assertFalse(val_u.is_valid)
 
         # Video feature count and order
-        self.assertEqual(len(self.video.feature_names), 23)
-        self.assertEqual(self.video.feature_names[0], "f_motion_mean")
-        self.assertEqual(self.video.feature_names[-1], "f_motion_p90")
-        val_v = self.video.validate_input(np.zeros(10))
-        self.assertFalse(val_v.is_valid)
+        self.assertEqual(len(self.video.feature_cols), 19)
+        features_json = self.root / "results" / "fusion_upperface" / "upperface_features_used.json"
+        with open(features_json, "r", encoding="utf-8") as f:
+            expected_features = json.load(f)
+        self.assertEqual(self.video.feature_cols, expected_features)
         print("✓ Input shape and feature ordering contracts enforced.")
 
     # Test 4: Finite-output checks
@@ -117,10 +115,22 @@ class TestStressDemoAdapters(unittest.TestCase):
         self.assertAlmostEqual(float(np.sum(res_w.probabilities)), 1.0, places=4)
 
         # Video
-        v_df = self.video.load_windows()
-        res_v = self.video.predict(v_df.iloc[0])
-        self.assertTrue(np.all(np.isfinite(res_v.probabilities)))
-        self.assertAlmostEqual(float(np.sum(res_v.probabilities)), 1.0, places=4)
+        test_videos_dir = self.root / "test_videos"
+        if not test_videos_dir.is_dir():
+            self.skipTest("test_videos/ folder is missing; skipping VideoStressAdapter.process_video() check.")
+        clips = sorted(test_videos_dir.glob("*.mp4"))
+        if not clips:
+            self.skipTest("No .mp4 clips found in test_videos/; skipping VideoStressAdapter.process_video() check.")
+        res_v = self.video.process_video(str(clips[0]), participant_id="s1")
+        self.assertGreater(len(res_v["window_predictions"]), 0)
+        for w in res_v["window_predictions"]:
+            score = w["stress_probability_score"]
+            if w["reliable"]:
+                self.assertIsNotNone(score)
+                self.assertTrue(np.isfinite(score))
+                self.assertTrue(0.0 <= score <= 1.0)
+            else:
+                self.assertIsNone(score)
         print("✓ Probabilities are finite, bounded in [0, 1], and properly normalized.")
 
     # Test 5: Class-mapping checks
@@ -130,8 +140,20 @@ class TestStressDemoAdapters(unittest.TestCase):
         self.assertEqual(self.wesad.CLASS_NAMES[1], "Stress (TSST Protocol)")
         self.assertEqual(self.ubfc.CLASS_NAMES[0], "Non-stress (Rest Task 1 Proxy)")
         self.assertEqual(self.ubfc.CLASS_NAMES[1], "Stress-related (Speech T2 / Math T3 Proxy)")
-        self.assertEqual(self.video.CLASS_NAMES[0], "Non-stress (Rest Task T1 Proxy)")
-        self.assertEqual(self.video.CLASS_NAMES[1], "Distress / Stress-task (Speech T2 / Math T3 Proxy)")
+        test_videos_dir = self.root / "test_videos"
+        if not test_videos_dir.is_dir():
+            self.skipTest("test_videos/ folder is missing; skipping VideoStressAdapter label check.")
+        clips = sorted(test_videos_dir.glob("*.mp4"))
+        if not clips:
+            self.skipTest("No .mp4 clips found in test_videos/; skipping VideoStressAdapter label check.")
+        res_v = self.video.process_video(str(clips[0]), participant_id="s1")
+        if res_v["status"] == "success":
+            self.assertIn(res_v["overall_session_assessment"], ("High Stress Indicator", "Calm / Baseline"))
+        for w in res_v["window_predictions"]:
+            if w["reliable"]:
+                self.assertIn(w["prediction"], (0, 1))
+            else:
+                self.assertIsNone(w["prediction"])
         print("✓ Class mapping semantic contracts verified.")
 
     # Test 6: Missing-data and insufficient-window tests
