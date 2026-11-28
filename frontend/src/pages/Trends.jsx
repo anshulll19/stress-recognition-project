@@ -117,7 +117,7 @@ function RealTrend() {
                   <tr>
                     <th scope="col">Window</th>
                     <th scope="col">Task</th>
-                    <th scope="col">Probability</th>
+                    <th scope="col">Distress Score</th>
                     <th scope="col">Data sufficient</th>
                     <th scope="col">Slope (logit/60s)</th>
                     <th scope="col">Raw classification</th>
