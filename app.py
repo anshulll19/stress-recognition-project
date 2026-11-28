@@ -141,23 +141,24 @@ def plot_wesad_modern(window: np.ndarray, pred_prob: float, true_label: int,
     return fig
 
 
-def plot_modality_comparison_modern(p_physio: float, p_video_full: float,
-                                    p_fused: float, p_video_uf: float = None) -> plt.Figure:
-    """Horizontal bar chart comparing modality probabilities."""
-    labels = ["Physiology (LSTM/RF)", "Video (Full 23-Feat)"]
-    probs = [p_physio, p_video_full]
-    colors = ["#00D2BA", "#F59E0B"]
+def plot_modality_comparison_modern(p_physio: float, p_video_uf: float = None,
+                                    p_video_full: float = None) -> plt.Figure:
+    """Horizontal bar chart comparing individual unimodal probabilities side by side."""
+    labels = ["Physiology (LSTM/RF)"]
+    probs = [p_physio]
+    colors = ["#00D2BA"]
 
     if p_video_uf is not None:
-        labels.append("Video (Upper 19-Feat)")
+        labels.append("Video (Upper 19-Feat, Clean)")
         probs.append(p_video_uf)
         colors.append("#06B6D4")
 
-    labels.append("Multimodal Fused")
-    probs.append(p_fused)
-    colors.append("#8B5CF6")
+    if p_video_full is not None:
+        labels.append("Video (Full 23-Feat, Confounded)")
+        probs.append(p_video_full)
+        colors.append("#F59E0B")
 
-    fig, ax = plt.subplots(figsize=(7, 2.7), facecolor="#0B0F19")
+    fig, ax = plt.subplots(figsize=(7, 2.4), facecolor="#0B0F19")
     ax.set_facecolor("#111827")
     y_pos = np.arange(len(labels))
     bars = ax.barh(y_pos, probs, height=0.55, color=colors, alpha=0.9, edgecolor="#1E293B")
@@ -173,21 +174,20 @@ def plot_modality_comparison_modern(p_physio: float, p_video_full: float,
     ax.set_xlabel("P(Stress)", color="#9CA3AF", fontsize=7.5)
     ax.tick_params(colors="#6B7280", labelsize=7)
     ax.spines[:].set_color("#1E293B")
-    ax.set_title("Modality Decision Comparison", color="#CBD5E1", fontsize=8, loc="left", fontweight="bold")
+    ax.set_title("Unimodal Modality Decision Comparison (Side by Side)", color="#CBD5E1", fontsize=8, loc="left", fontweight="bold")
     fig.patch.set_facecolor("#0B0F19")
     plt.tight_layout(pad=0.6)
     return fig
 
 
-def plot_timeline_modern(sub_df: pd.DataFrame, method_col: str = "p_blend_0.3_uf") -> plt.Figure:
-    """Out-of-fold temporal trajectory plot across an entire participant session."""
+def plot_timeline_modern(sub_df: pd.DataFrame, method_col: str = None) -> plt.Figure:
+    """Out-of-fold temporal trajectory plot across an entire participant session (side-by-side unimodal)."""
     fig, ax = plt.subplots(figsize=(10, 2.7), facecolor="#0B0F19")
     ax.set_facecolor("#111827")
 
     t_sec = sub_df["window_start_sec"].values
     p_phy = sub_df["p_physio"].values
-    p_vid = sub_df["p_video"].values
-    p_fus = sub_df[method_col].values if method_col in sub_df.columns else sub_df["p_blend_0.3"].values
+    p_vid_uf = sub_df["p_video_upperface"].values if "p_video_upperface" in sub_df.columns else sub_df["p_video"].values
     y_gt  = sub_df["y_true"].values
 
     # Color task intervals in background
@@ -197,9 +197,8 @@ def plot_timeline_modern(sub_df: pd.DataFrame, method_col: str = "p_blend_0.3_uf
             t_sub = t_sec[mask]
             ax.axvspan(t_sub[0], t_sub[-1] + 10, alpha=0.08, color=col, label=f"Task: {name}")
 
-    ax.plot(t_sec, p_phy, color="#00D2BA", linewidth=1.1, label="Physiology", alpha=0.9)
-    ax.plot(t_sec, p_vid, color="#F59E0B", linewidth=0.9, linestyle="--", label="Video (Full)", alpha=0.6)
-    ax.plot(t_sec, p_fus, color="#8B5CF6", linewidth=1.8, label="Multimodal Fused", alpha=1.0)
+    ax.plot(t_sec, p_phy, color="#00D2BA", linewidth=1.2, label="Physiology (LSTM)", alpha=0.95)
+    ax.plot(t_sec, p_vid_uf, color="#06B6D4", linewidth=1.2, label="Video (Clean Upper-Face)", alpha=0.95)
     ax.axhline(0.5, color="#6B7280", linestyle=":", linewidth=0.8, alpha=0.7)
 
     ax.set_ylim(-0.05, 1.05)
@@ -209,7 +208,7 @@ def plot_timeline_modern(sub_df: pd.DataFrame, method_col: str = "p_blend_0.3_uf
     ax.tick_params(colors="#6B7280", labelsize=6.5)
     ax.spines[:].set_color("#1E293B")
     ax.legend(loc="upper right", fontsize=6.5, facecolor="#111827", edgecolor="#1E293B", labelcolor="#CBD5E1")
-    ax.set_title("Synchronized Multi-Modality Temporal Trajectory", color="#CBD5E1", fontsize=8, loc="left", fontweight="bold")
+    ax.set_title("Synchronized Unimodal Temporal Trajectories (Side-by-Side Monitoring)", color="#CBD5E1", fontsize=8, loc="left", fontweight="bold")
 
     fig.patch.set_facecolor("#0B0F19")
     plt.tight_layout(pad=0.6)
@@ -276,7 +275,7 @@ tabs = st.tabs([
     "📋 HEALTH PROFILE",
     "🫀 PHYSIOLOGICAL MONITORING",
     "📹 FACIAL ANALYSIS",
-    "🔀 MULTIMODAL PREDICTION",
+    "🔀 MULTIMODAL MONITORING",
     "📈 TRENDS & RESEARCH"
 ])
 
@@ -932,8 +931,9 @@ with tabs[3]:
 
     with col_cmp_v:
         fig_cmp = plot_modality_comparison_modern(
-            float(row_vid.get("p_physio", 0.5)), p_vid_full,
-            float(row_vid.get("p_blend_0.3", 0.5)), p_vid_uf
+            p_physio=float(row_vid.get("p_physio", 0.5)),
+            p_video_uf=p_vid_uf,
+            p_video_full=p_vid_full
         )
         st.pyplot(fig_cmp, width="stretch")
 
@@ -944,17 +944,17 @@ with tabs[3]:
 
 
 # ==============================================================================
-# TAB 5: MULTIMODAL STRESS PREDICTION
+# TAB 5: MULTIMODAL SIDE-BY-SIDE MONITORING
 # ==============================================================================
 with tabs[4]:
     st.markdown(render_header(
-        "Multimodal Stress Prediction & Late Fusion",
-        "Physiology-First decision policy with dynamic quality gating and video fallback",
-        badge_text="FUSION ARBITRATOR · 70:30 VALIDATED RATIO",
+        "Multimodal Side-by-Side Monitoring & Modality Comparison",
+        "Independent physiological and facial behavioral monitoring (Multimodal fusion reserved as future research work)",
+        badge_text="SIDE-BY-SIDE MODALITIES · INDEPENDENT MONITORING",
         badge_type="replay"
     ), unsafe_allow_html=True)
 
-    col_f_c1, col_f_c2, col_f_c3 = st.columns([1.2, 1.4, 1.4])
+    col_f_c1, col_f_c2 = st.columns([1.5, 2.5])
     with col_f_c1:
         f_aligned_df = fusion_ad.load_aligned_data()
         f_subs = fusion_ad.get_subjects()
@@ -962,94 +962,62 @@ with tabs[4]:
     f_sub_rows = fusion_ad.get_subject_windows(sel_f_sub)
     n_f_win = len(f_sub_rows)
     with col_f_c2:
-        method_f = st.selectbox(
-            "Fusion Decision Strategy", fusion_ad.FUSION_METHODS, index=0,
-            format_func=lambda m: fusion_ad.METHOD_DESCRIPTIONS.get(m, m),
-            key="fusion_method_sel"
-        )
-    with col_f_c3:
         win_f = st.slider("Synchronized Window", 0, max(n_f_win - 1, 0), 0, key="fus_slider")
 
     row_f = f_sub_rows.iloc[win_f]
-    pred_fusion = fusion_ad.get_fusion_prediction(row_f, method=method_f)
-    meta_fusion = pred_fusion.window_metadata
 
     p_phy_f = float(row_f.get("p_physio", 0.5))
     p_vid_f = float(row_f.get("p_video", 0.5))
-    p_vid_uf_f = row_f.get("p_video_upperface", None)
-    p_fused_f = float(meta_fusion["p_fused"])
-    det_frac_f = float(meta_fusion["detection_fraction"])
+    p_vid_uf_f = float(row_f.get("p_video_upperface", p_vid_f))
+    det_frac_f = float(row_f.get("detection_fraction", 1.0))
+    gt_f = int(row_f.get("y_true", 0))
 
-    # Determine Modality Weights and Decision Explanation based on verified fusion strategy
-    if method_f == "blend_0.3_uf":
-        w_phy_dyn, w_vid_dyn = 0.70, 0.30
-        decision_branch = "Physiology-First Fixed Blend (70% Physio + 30% Clean Upper-Face Video, Mouth Confound Removed)"
-    elif method_f == "blend_0.3":
-        w_phy_dyn, w_vid_dyn = 0.30, 0.70
-        decision_branch = "Benchmark Fixed Blend (30% Physio + 70% Full-Face Video)"
-    elif method_f == "blend_0.2":
-        w_phy_dyn, w_vid_dyn = 0.20, 0.80
-        decision_branch = "Benchmark Fixed Blend (20% Physio + 80% Full-Face Video)"
-    elif method_f == "blend_0.5":
-        w_phy_dyn, w_vid_dyn = 0.50, 0.50
-        decision_branch = "Equal Weighting Blend (50% Physio + 50% Full-Face Video)"
-    elif method_f == "quality_aware":
-        w_phy_dyn = float(np.clip(0.20 + (1.0 - det_frac_f) * (0.40 - 0.20), 0.0, 1.0))
-        w_vid_dyn = 1.0 - w_phy_dyn
-        decision_branch = f"Quality-Aware Dynamic Weighting (Physio: {w_phy_dyn:.1%}, Video: {w_vid_dyn:.1%}, Scaled by Face Detection Fraction: {det_frac_f:.0%})"
-    elif method_f == "stacked_loso":
-        w_phy_dyn, w_vid_dyn = None, None
-        decision_branch = "Stacked Logistic Regression Meta-Learner (Inner-LOSO Trained Coefficients)"
-    elif method_f == "video_upperface":
-        w_phy_dyn, w_vid_dyn = 0.0, 1.0
-        decision_branch = "Unimodal Video Only (19 Clean Upper-Face Features)"
-    elif method_f == "video_only":
-        w_phy_dyn, w_vid_dyn = 0.0, 1.0
-        decision_branch = "Unimodal Video Only (23 Full-Face Features, Confounded by Speech)"
-    elif method_f == "physio_only":
-        w_phy_dyn, w_vid_dyn = 1.0, 0.0
-        decision_branch = "Unimodal Physiology Only (LSTM Temporal Model)"
-    else:
-        w_phy_dyn, w_vid_dyn = 0.70, 0.30
-        decision_branch = f"Fusion Strategy: {method_f}"
-
-    # Status & Weights
-    st.markdown(render_modality_weights(w_phy_dyn, w_vid_dyn), unsafe_allow_html=True)
+    st.markdown("""
+        <div class="callout-info" style="margin-bottom:12px;">
+            <strong>Side-by-Side Operational Architecture:</strong> Sensor streams are evaluated independently. Per the scientific audit, multimodal fusion provides nil statistically significant gain over clean upper-face video alone (<em>p = 0.625</em>) and is formally designated as future research work. Sensor modalities are monitored side by side without synthetic fused scoring.
+        </div>
+    """, unsafe_allow_html=True)
 
     m1, m2, m3, m4 = st.columns(4)
     with m1:
+        ok_phy = gt_f == int(p_phy_f >= 0.5)
         st.metric("Physiology P(Stress)", f"{p_phy_f:.1%}",
-                  delta="Primary Source", delta_color="off")
+                  delta="✓ MATCH" if ok_phy else "✗ MISMATCH",
+                  delta_color="normal" if ok_phy else "inverse")
     with m2:
-        st.metric("Video P(Stress)", f"{p_vid_f:.1%}",
-                  delta="Secondary Supporting", delta_color="off")
+        ok_vid = gt_f == int(p_vid_uf_f >= 0.5)
+        st.metric("Video P(Stress) [Upper 19]", f"{p_vid_uf_f:.1%}",
+                  delta="✓ MATCH" if ok_vid else "✗ MISMATCH",
+                  delta_color="normal" if ok_vid else "inverse")
     with m3:
-        st.metric("Fused Decision", f"{p_fused_f:.1%}",
-                  delta="STRESS" if p_fused_f >= 0.5 else "REST",
-                  delta_color="inverse" if p_fused_f >= 0.5 else "normal")
+        agreement = int(p_phy_f >= 0.5) == int(p_vid_uf_f >= 0.5)
+        st.metric("Modality Concordance", "CONCORDANT" if agreement else "DISCORDANT",
+                  delta="Both Streams Agree" if agreement else "Modality Divergence",
+                  delta_color="normal" if agreement else "off")
     with m4:
-        gt_f = pred_fusion.ground_truth
-        ok_f = gt_f == int(p_fused_f >= 0.5)
-        st.metric("Ground Truth", "Stress" if gt_f == 1 else "Rest",
-                  delta="✓ MATCH" if ok_f else "✗ MISMATCH",
-                  delta_color="normal" if ok_f else "inverse")
+        st.metric("Ground Truth", "Stress (T2/T3)" if gt_f == 1 else "Rest (T1)",
+                  delta="Task State", delta_color="off")
 
-    face_qual_str = "SATISFACTORY (>=80%)" if pred_fusion.signal_quality_ok else f"DEGRADED ({det_frac_f:.0%})"
-    face_qual_color = "#00D2BA" if pred_fusion.signal_quality_ok else "#F59E0B"
+    face_qual_str = "SATISFACTORY (>=80%)" if det_frac_f >= 0.8 else f"DEGRADED ({det_frac_f:.0%})"
+    face_qual_color = "#00D2BA" if det_frac_f >= 0.8 else "#F59E0B"
     st.markdown(f"""
         <div class="callout-info">
-            <strong>Active Decision Explanation:</strong> {decision_branch}.<br>
-            Quality Gates: BVP/EDA signal nominal (valid hardware recording) · Face landmark detection quality = <span style="color:{face_qual_color}; font-weight:600;">{face_qual_str}</span>.<br>
-            <em>Validation Notice: Probabilities represent synchronized out-of-fold benchmark predictions evaluated on UBFC-Phys. No artificial dropout fallback is simulated on valid benchmark data.</em>
+            <strong>Stream Telemetry & Quality Gates:</strong><br>
+            BVP/EDA signal nominal (valid hardware recording) · Face landmark detection quality = <span style="color:{face_qual_color}; font-weight:600;">{face_qual_str}</span>.<br>
+            <em>Validation Notice: Probabilities represent synchronized out-of-fold benchmark predictions evaluated on UBFC-Phys. Both modalities are displayed side-by-side.</em>
         </div>
     """, unsafe_allow_html=True)
 
     # Timeline trajectory
-    fig_tl_f = plot_timeline_modern(f_sub_rows, method_col="p_blend_0.3_uf" if "p_blend_0.3_uf" in f_sub_rows.columns else method_f)
+    fig_tl_f = plot_timeline_modern(f_sub_rows)
     st.pyplot(fig_tl_f, width="stretch")
 
+    # Modality comparison bar chart
+    fig_cmp_f = plot_modality_comparison_modern(p_physio=p_phy_f, p_video_uf=p_vid_uf_f, p_video_full=p_vid_f)
+    st.pyplot(fig_cmp_f, width="stretch")
+
     # Benchmark summary
-    st.markdown("#### Late Fusion Benchmark Across 18 Participants (972 Windows)")
+    st.markdown("#### Unimodal and Exploratory Benchmarks Across 18 Participants (972 Windows)")
     summary_df_f = fusion_ad.load_summary()
     if summary_df_f is not None and not summary_df_f.empty:
         st.dataframe(summary_df_f, width="stretch", hide_index=True)
