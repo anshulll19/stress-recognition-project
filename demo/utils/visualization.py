@@ -75,20 +75,20 @@ def plot_ubfc_signals(bvp_array: np.ndarray, eda_array: np.ndarray) -> plt.Figur
     return fig
 
 
-def plot_multimodal_comparison(p_physio: float, p_video: float, p_fused: float) -> plt.Figure:
-    """Plot bar comparison of unimodal vs multimodal distress probabilities."""
-    fig, ax = plt.subplots(figsize=(6, 2.6), dpi=100)
+def plot_multimodal_comparison(p_physio: float, p_video: float, p_fused: float = None) -> plt.Figure:
+    """Plot bar comparison of individual unimodal distress probabilities side-by-side."""
+    fig, ax = plt.subplots(figsize=(6, 2.2), dpi=100)
     apply_dark_theme(fig, ax)
 
-    labels = ["Physiology (LSTM)", "Video (Random Forest)", "Multimodal Blend (0.3)"]
-    probs = [p_physio, p_video, p_fused]
-    colors = [ACCENT_BLUE, ACCENT_PURPLE, ACCENT_GREEN]
+    labels = ["Physiology (LSTM)", "Video (Random Forest)"]
+    probs = [p_physio, p_video]
+    colors = [ACCENT_BLUE, ACCENT_PURPLE]
 
     bars = ax.barh(labels, probs, color=colors, height=0.45, edgecolor=GRID_COLOR)
     ax.axvline(0.5, color=ACCENT_RED, linestyle=":", alpha=0.8, linewidth=1.2, label="Threshold (0.5)")
     ax.set_xlim(0, 1.0)
     ax.set_xlabel("Predicted Distress Probability", fontsize=8)
-    ax.set_title("Decision-Level Modality Comparison", fontsize=10, fontweight="bold")
+    ax.set_title("Modality Comparison (Side-by-Side)", fontsize=10, fontweight="bold")
 
     for bar, p in zip(bars, probs):
         ax.text(p + 0.02, bar.get_y() + bar.get_height() / 2, f"{p:.1%}",
