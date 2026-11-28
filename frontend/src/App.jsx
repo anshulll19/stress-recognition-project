@@ -1,12 +1,12 @@
 import { Suspense, lazy } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { TABS } from "./content/tabs";
 
 const PAGES = {
   "/": lazy(() => import("./pages/Overview")),
   "/physiological": lazy(() => import("./pages/Physiological")),
-  "/facial": lazy(() => import("./pages/Facial")),
+  "/video": lazy(() => import("./pages/VideoAnalysis")),
   "/multimodal": lazy(() => import("./pages/Multimodal")),
   "/trends": lazy(() => import("./pages/Trends")),
 };
@@ -21,6 +21,8 @@ export default function App() {
     <Suspense fallback={<p>Loading…</p>}>
       <Routes>
         <Route element={<Layout />}>
+          {/* Permanent redirect from legacy facial route to unified video analysis tab */}
+          <Route path="/facial" element={<Navigate to="/video" replace />} />
           {TABS.map(({ to, label }) => {
             const Page = PAGES[to];
             return (
