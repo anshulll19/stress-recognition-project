@@ -21,10 +21,9 @@ print("   Video feature configuration:", video_features)
 
 print("\n4. Checking fusion engine constructor...")
 fusion = PhysiologyFirstFusionEngine(
-    physiology_engine=phys,
-    video_engine=video,
-    physio_weight=0.30,
-    video_weight=0.70,
+    physio_weight=0.70,
+    video_weight=0.30,
+    video_feature_set="upper_face_19",
 )
 
 print("   Fusion engine initialized")
