@@ -266,10 +266,10 @@
 
 .prototypeNote {
   padding: 0.85rem 1.1rem;
-  background: #fdf6e7;
+  background: #C8DFDB;
   border-left: 4px solid var(--warn);
   font-size: 0.85rem;
-  color: #7c4a03;
+  color: #1f4d47;
   margin-top: 0.5rem;
 }
 
@@ -329,4 +329,14 @@
   background: var(--accent-deep);
   color: #ffffff;
   border-color: var(--accent-deep);
+}
+
+/* yellow notice */
+.prototypeNote {
+  background: #C8DFDB !important;
+  border: 1.5px solid #9cc4bd !important;
+  border-left: 1.5px solid #9cc4bd !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  color: #1f4d47 !important;
 }

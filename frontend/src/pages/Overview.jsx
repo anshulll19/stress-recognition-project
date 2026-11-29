@@ -4,7 +4,9 @@ import styles from "./Overview.module.css";
 import TrajectoryChart from "../components/TrajectoryChart";
 
 function Rich({ parts }) {
-  return parts.map((p, i) => (p.b ? <strong key={i}>{p.t}</strong> : <span key={i}>{p.t}</span>));
+  return parts.map((p, i) =>
+    p.b ? <strong key={i}>{p.t}</strong> : <span key={i}>{p.t}</span>,
+  );
 }
 
 function useClock() {
@@ -33,7 +35,6 @@ function CardHead({ title, subtitle, badge }) {
   );
 }
 
-
 export default function Overview() {
   const clock = useClock();
 
@@ -42,52 +43,18 @@ export default function Overview() {
       <div className={styles.layout}>
         <div className={styles.main}>
           <section className={styles.hero}>
-            <h1 className={styles.heroTitle}>
-              Overview
-            </h1>
-            <p className={styles.heroSub}>{O.subtitle}</p>
-            <div className={styles.orb}>
-              <img src="/head.png" alt="" className={styles.head} />
-              <span className={`${styles.node} ${styles.nodeTop}`}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path
-                    d="M12 20c-4-1.5-6-5-4-8 1.2 1 2.8 1.8 4 3 1.2-1.2 2.8-2 4-3 2 3 0 6.500-4 8z"
-                    fill="currentColor"
-                  />
-                </svg>
-              </span>
-              <span className={`${styles.node} ${styles.nodeSide}`}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path
-                    d="M3 12h4l2-5 3 10 3-8 2 3h4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <div className={styles.glassPill}>
-                <strong>89.9%</strong>
-                <small>WESAD LOSO</small>
-                <svg viewBox="0 0 80 24" width="64" height="20" aria-hidden="true">
-                  <path
-                    d="M0 12 C8 2 14 22 22 12 S36 2 44 12 S58 22 66 12 S76 8 80 12"
-                    fill="none"
-                    stroke="#9e94c4"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
+            <div>
+              <h1 className={styles.heroTitle}>Overview</h1>
+              <p className={styles.heroSub}>{O.subtitle}</p>
             </div>
-            {O.highlights.map((h, i) => (
-              <div key={h.label} className={`${styles.chip} ${styles["chip" + i]}`}>
-                <span className={styles.chipValue}>{h.value}</span>
-                <span className={styles.chipLabel}>{h.label}</span>
-              </div>
-            ))}
+            <div className={styles.statRow}>
+              {O.highlights.map((h, i) => (
+                <div key={h.label} className={styles.stat} data-variant={i}>
+                  <span className={styles.statValue}>{h.value}</span>
+                  <span className={styles.statLabel}>{h.label}</span>
+                </div>
+              ))}
+            </div>
           </section>
 
           <section className={styles.engines}>
@@ -98,20 +65,6 @@ export default function Overview() {
                 <p className={styles.engineNote}>{e.note}</p>
               </div>
             ))}
-          </section>
-
-          <section className={styles.card}>
-            <CardHead title={O.status.title} subtitle={O.status.subtitle} badge={O.status.badge} />
-            <p className={styles.body}>
-              <Rich parts={O.status.intro} />
-            </p>
-            <ul className={styles.list}>
-              {O.status.bullets.map((b) => (
-                <li key={b.lead}>
-                  <strong>{b.lead}</strong> {b.text}
-                </li>
-              ))}
-            </ul>
           </section>
         </div>
 
@@ -130,7 +83,10 @@ export default function Overview() {
           </section>
 
           <section className={styles.card}>
-            <CardHead title={O.telemetry.title} subtitle={O.telemetry.subtitle} />
+            <CardHead
+              title={O.telemetry.title}
+              subtitle={O.telemetry.subtitle}
+            />
             <dl className={styles.rows}>
               <div className={styles.row}>
                 <dt className={styles.rowLabel}>System Clock:</dt>
@@ -163,22 +119,9 @@ export default function Overview() {
             </dl>
           </section>
 
-          <section className={`${styles.card} ${styles.alert}`}>
-            <h2 className={styles.cardTitle}>{O.integrity.title}</h2>
-            <p className={styles.body} style={{ marginTop: "0.75rem" }}>
-              <Rich parts={O.integrity.parts} />
-            </p>
-          </section>
-
-          <aside className={styles.callout}>
-            <strong>{O.architecture.title}</strong> {O.architecture.text}
-          </aside>
         </aside>
       </div>
 
-      <p className={styles.notice}>
-        <strong>Research Notice:</strong> {O.notice}
-      </p>
     </div>
   );
 }

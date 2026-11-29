@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertCircle, CheckCircle, FileVideo, Layers, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle, FileVideo, Columns2, Upload } from "lucide-react";
 import { analyzeVideo } from "../lib/api";
 import physioIndex from "../content/physio/index.json";
 import data from "../content/fusion/aligned.json";

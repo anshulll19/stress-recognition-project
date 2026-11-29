@@ -387,7 +387,7 @@
   border: 1px solid #faecc5;
   padding: 0.75rem 1rem;
   font-size: 0.82rem;
-  color: #7c4a03;
+  color: #1f4d47;
 }
 
 .warningHeader {
@@ -451,8 +451,8 @@
   font-size: 0.78rem;
   font-weight: 700;
   border-radius: var(--radius-pill);
-  background: #fff8e6;
-  color: #7c4a03;
+  background: #C8DFDB;
+  color: #1f4d47;
   border: 1px solid rgba(124, 74, 3, 0.25);
 }
 
