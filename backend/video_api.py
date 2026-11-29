@@ -1,8 +1,11 @@
 import os
 import shutil
 import tempfile
+import threading
+import time
+import uuid
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 import cv2
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
@@ -16,6 +19,42 @@ from demo.adapters.video_adapter import VideoStressAdapter
 router = APIRouter(prefix="/api/video", tags=["video"])
 
 _adapter: Optional[VideoStressAdapter] = None
+
+# ============================================================================
+# Server-side Video Result Storage (1-hour TTL, process-bound)
+# ============================================================================
+
+_VIDEO_RESULT_STORE: Dict[str, Dict[str, Any]] = {}
+_VIDEO_STORE_LOCK = threading.Lock()
+VIDEO_STORE_TTL_SECONDS = 3600.0
+
+
+def _prune_expired_video_results(ttl_seconds: float = VIDEO_STORE_TTL_SECONDS) -> None:
+    """Prune stored video results older than ttl_seconds. Must be called under lock or thread-safely."""
+    now = time.time()
+    expired = [
+        vid_id
+        for vid_id, data in _VIDEO_RESULT_STORE.items()
+        if now - data.get("created_at", now) > ttl_seconds
+    ]
+    for vid_id in expired:
+        _VIDEO_RESULT_STORE.pop(vid_id, None)
+
+
+def get_video_result_or_404(video_result_id: str) -> Dict[str, Any]:
+    """Retrieve an active stored video result or raise 404 HTTPException."""
+    with _VIDEO_STORE_LOCK:
+        _prune_expired_video_results()
+        result = _VIDEO_RESULT_STORE.get(video_result_id)
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=(
+                f"Video result '{video_result_id}' not found. "
+                "It may have expired (1-hour TTL) or the backend server was restarted."
+            ),
+        )
+    return result
 
 
 def get_video_adapter() -> VideoStressAdapter:
@@ -94,9 +133,9 @@ def video_health():
         "window_duration_s": adapter.extractor.window_duration,
         "min_detection_fraction": adapter.extractor.min_detection_fraction,
         "disclaimer": (
-            "Fusion is future research work; no significant improvement was detected "
-            "over upper-face video alone (fixed blend p = 0.625, nested stacking p = 0.701, N = 18). "
-            "Research prototype, not a clinical diagnostic system."
+            "Research prototype, not a clinical diagnostic system. Multimodal fusion is experimental research work. "
+            "Historical benchmark p-values (fixed blend p = 0.625, nested stacking p = 0.701, N = 18) evaluated "
+            "an offline TCN-LSTM physiological model and do not apply to or validate this live upper-face Random Forest pipeline."
         ),
     }
 
@@ -278,6 +317,25 @@ async def analyze_video(
         rest_count = sum(1 for w in processed_windows if w["predicted_class"] == 0)
         unreliable_count = sum(1 for w in processed_windows if not w["reliable"])
 
+        # Generate server-side video result storage
+        video_result_id = f"vid_{uuid.uuid4().hex[:12]}"
+        stored_payload = {
+            "video_result_id": video_result_id,
+            "created_at": time.time(),
+            "participant_id": participant_id,
+            "total_windows": len(processed_windows),
+            "reliable_windows": len(reliable_scores),
+            "unreliable_windows": unreliable_count,
+            "mean_distress_score": round(mean_score, 4) if mean_score is not None else None,
+            "task_mean_distress_score": round(task_mean_score, 4) if task_mean_score is not None else None,
+            "score_type_video": "uncalibrated_random_forest_probability",
+            "paired_tasks": set(),
+        }
+
+        with _VIDEO_STORE_LOCK:
+            _prune_expired_video_results()
+            _VIDEO_RESULT_STORE[video_result_id] = stored_payload
+
         return {
             "status": "success" if reliable_scores else "warning",
             "message": (
@@ -285,6 +343,8 @@ async def analyze_video(
                 if reliable_scores
                 else "No windows met the >=80% face landmark reliability threshold."
             ),
+            "video_result_id": video_result_id,
+            "storage_note": "Stored in server memory with 1-hour TTL (single-process bound).",
             "filename": filename,
             "participant_id": participant_id,
             "video_duration_s": round(duration, 2),
@@ -309,9 +369,9 @@ async def analyze_video(
             },
             "windows": processed_windows,
             "disclaimer": (
-                "Fusion is future research work; no significant improvement was detected "
-                "over upper-face video alone (fixed blend p = 0.625, nested stacking p = 0.701, N = 18). "
-                "Research prototype, not a clinical diagnostic system."
+                "Research prototype, not a clinical diagnostic system. Multimodal fusion is experimental research work. "
+                "Historical benchmark p-values (fixed blend p = 0.625, nested stacking p = 0.701, N = 18) evaluated "
+                "an offline TCN-LSTM physiological model and do not apply to or validate this live upper-face Random Forest pipeline."
             ),
         }
 
