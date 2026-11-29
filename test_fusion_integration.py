@@ -21,8 +21,8 @@ print("   Video feature configuration:", video_features)
 
 print("\n4. Checking fusion engine constructor...")
 fusion = PhysiologyFirstFusionEngine(
-    physio_weight=0.70,
-    video_weight=0.30,
+    physio_weight=0.30,
+    video_weight=0.70,
     video_feature_set="upper_face_19",
 )
 
