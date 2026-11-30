@@ -1,0 +1,358 @@
+{
+    "evaluation_protocol": {
+        "calibration": "T1 windows ending <=85 seconds",
+        "boundary_exclusion": "T1 windows ending >85 and <=100 seconds",
+        "rest_evaluation": "T1 windows ending >100 seconds",
+        "distress_evaluation": "All T2 and T3 windows",
+        "recording_prediction": "Majority vote of window-level predictions; ties assigned to distress",
+        "primary_unit": "recording",
+        "participants": [
+            24,
+            27,
+            30,
+            33,
+            36,
+            39,
+            42,
+            45,
+            48,
+            51
+        ],
+        "recordings": 30,
+        "windows": 780
+    },
+    "V3": {
+        "score_type": "uncalibrated_random_forest_probability",
+        "recording_level": {
+            "pooled": {
+                "n": 30,
+                "rest_count": 10,
+                "distress_count": 20,
+                "accuracy": 0.9333333333333333,
+                "balanced_accuracy": 0.9,
+                "sensitivity": 1.0,
+                "specificity": 0.8,
+                "precision": 0.9090909090909091,
+                "recall": 1.0,
+                "f1": 0.9523809523809523,
+                "roc_auc": 0.995,
+                "average_precision": 0.9976190476190477,
+                "confusion_matrix": {
+                    "tn": 8,
+                    "fp": 2,
+                    "fn": 0,
+                    "tp": 20
+                }
+            },
+            "T1": {
+                "n": 10,
+                "rest_count": 10,
+                "distress_count": 0,
+                "accuracy": 0.8,
+                "balanced_accuracy": 0.8,
+                "sensitivity": null,
+                "specificity": 0.8,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "roc_auc": NaN,
+                "average_precision": 0.0,
+                "confusion_matrix": {
+                    "tn": 8,
+                    "fp": 2,
+                    "fn": 0,
+                    "tp": 0
+                }
+            },
+            "T2": {
+                "n": 10,
+                "rest_count": 0,
+                "distress_count": 10,
+                "accuracy": 1.0,
+                "balanced_accuracy": 1.0,
+                "sensitivity": 1.0,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 0,
+                    "tp": 10
+                }
+            },
+            "T3": {
+                "n": 10,
+                "rest_count": 0,
+                "distress_count": 10,
+                "accuracy": 1.0,
+                "balanced_accuracy": 1.0,
+                "sensitivity": 1.0,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 0,
+                    "tp": 10
+                }
+            }
+        },
+        "window_level": {
+            "pooled": {
+                "n": 780,
+                "rest_count": 160,
+                "distress_count": 620,
+                "accuracy": 0.9397435897435897,
+                "balanced_accuracy": 0.8855846774193548,
+                "sensitivity": 0.9774193548387097,
+                "specificity": 0.79375,
+                "precision": 0.9483568075117371,
+                "recall": 0.9774193548387097,
+                "f1": 0.9626687847498014,
+                "roc_auc": 0.9725756048387096,
+                "average_precision": 0.9922191578992176,
+                "confusion_matrix": {
+                    "tn": 127,
+                    "fp": 33,
+                    "fn": 14,
+                    "tp": 606
+                }
+            },
+            "T1": {
+                "n": 160,
+                "rest_count": 160,
+                "distress_count": 0,
+                "accuracy": 0.79375,
+                "balanced_accuracy": 0.79375,
+                "sensitivity": null,
+                "specificity": 0.79375,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "roc_auc": NaN,
+                "average_precision": 0.0,
+                "confusion_matrix": {
+                    "tn": 127,
+                    "fp": 33,
+                    "fn": 0,
+                    "tp": 0
+                }
+            },
+            "T2": {
+                "n": 310,
+                "rest_count": 0,
+                "distress_count": 310,
+                "accuracy": 0.9548387096774194,
+                "balanced_accuracy": 0.9548387096774194,
+                "sensitivity": 0.9548387096774194,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 0.9548387096774194,
+                "f1": 0.976897689768977,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 14,
+                    "tp": 296
+                }
+            },
+            "T3": {
+                "n": 310,
+                "rest_count": 0,
+                "distress_count": 310,
+                "accuracy": 1.0,
+                "balanced_accuracy": 1.0,
+                "sensitivity": 1.0,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 0,
+                    "tp": 310
+                }
+            }
+        }
+    },
+    "V5": {
+        "score_type": "raw_svm_decision_function_not_probability",
+        "recording_level": {
+            "pooled": {
+                "n": 30,
+                "rest_count": 10,
+                "distress_count": 20,
+                "accuracy": 0.9,
+                "balanced_accuracy": 0.9,
+                "sensitivity": 0.9,
+                "specificity": 0.9,
+                "precision": 0.9473684210526315,
+                "recall": 0.9,
+                "f1": 0.9230769230769231,
+                "roc_auc": 0.9500000000000001,
+                "average_precision": 0.9775616577676076,
+                "confusion_matrix": {
+                    "tn": 9,
+                    "fp": 1,
+                    "fn": 2,
+                    "tp": 18
+                }
+            },
+            "T1": {
+                "n": 10,
+                "rest_count": 10,
+                "distress_count": 0,
+                "accuracy": 0.9,
+                "balanced_accuracy": 0.9,
+                "sensitivity": null,
+                "specificity": 0.9,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "roc_auc": NaN,
+                "average_precision": 0.0,
+                "confusion_matrix": {
+                    "tn": 9,
+                    "fp": 1,
+                    "fn": 0,
+                    "tp": 0
+                }
+            },
+            "T2": {
+                "n": 10,
+                "rest_count": 0,
+                "distress_count": 10,
+                "accuracy": 0.9,
+                "balanced_accuracy": 0.9,
+                "sensitivity": 0.9,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 0.9,
+                "f1": 0.9473684210526315,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 1,
+                    "tp": 9
+                }
+            },
+            "T3": {
+                "n": 10,
+                "rest_count": 0,
+                "distress_count": 10,
+                "accuracy": 0.9,
+                "balanced_accuracy": 0.9,
+                "sensitivity": 0.9,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 0.9,
+                "f1": 0.9473684210526315,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 1,
+                    "tp": 9
+                }
+            }
+        },
+        "window_level": {
+            "pooled": {
+                "n": 780,
+                "rest_count": 160,
+                "distress_count": 620,
+                "accuracy": 0.8923076923076924,
+                "balanced_accuracy": 0.8580645161290323,
+                "sensitivity": 0.9161290322580645,
+                "specificity": 0.8,
+                "precision": 0.9466666666666667,
+                "recall": 0.9161290322580645,
+                "f1": 0.9311475409836065,
+                "roc_auc": 0.9288407258064517,
+                "average_precision": 0.9804495311109065,
+                "confusion_matrix": {
+                    "tn": 128,
+                    "fp": 32,
+                    "fn": 52,
+                    "tp": 568
+                }
+            },
+            "T1": {
+                "n": 160,
+                "rest_count": 160,
+                "distress_count": 0,
+                "accuracy": 0.8,
+                "balanced_accuracy": 0.8,
+                "sensitivity": null,
+                "specificity": 0.8,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "roc_auc": NaN,
+                "average_precision": 0.0,
+                "confusion_matrix": {
+                    "tn": 128,
+                    "fp": 32,
+                    "fn": 0,
+                    "tp": 0
+                }
+            },
+            "T2": {
+                "n": 310,
+                "rest_count": 0,
+                "distress_count": 310,
+                "accuracy": 0.9387096774193548,
+                "balanced_accuracy": 0.9387096774193548,
+                "sensitivity": 0.9387096774193548,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 0.9387096774193548,
+                "f1": 0.9683860232945092,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 19,
+                    "tp": 291
+                }
+            },
+            "T3": {
+                "n": 310,
+                "rest_count": 0,
+                "distress_count": 310,
+                "accuracy": 0.8935483870967742,
+                "balanced_accuracy": 0.8935483870967742,
+                "sensitivity": 0.8935483870967742,
+                "specificity": null,
+                "precision": 1.0,
+                "recall": 0.8935483870967742,
+                "f1": 0.9437819420783645,
+                "roc_auc": NaN,
+                "average_precision": 1.0,
+                "confusion_matrix": {
+                    "tn": 0,
+                    "fp": 0,
+                    "fn": 33,
+                    "tp": 277
+                }
+            }
+        }
+    }
+}

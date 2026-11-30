@@ -1,0 +1,29 @@
+{
+  "participants_completed": 6,
+  "participants_failed": [
+    {
+      "participant": "S17",
+      "error": "pickle data was truncated"
+    }
+  ],
+  "total_windows": 2072,
+  "accuracy": 0.7273166023166023,
+  "balanced_accuracy": 0.7317445546569303,
+  "macro_f1": 0.7205250599507502,
+  "roc_auc": 0.8046650801600732,
+  "pr_auc": 0.7592807888753986,
+  "sensitivity": 0.7503168567807351,
+  "specificity": 0.7131722525331254,
+  "confusion_matrix": [
+    [
+      915,
+      368
+    ],
+    [
+      197,
+      592
+    ]
+  ],
+  "score_type": "raw_svm_decision_function",
+  "evaluation": "Frozen UBFC V5 cross-dataset exploratory pilot"
+}

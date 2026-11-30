@@ -1,0 +1,29 @@
+{
+  "dataset": "WESAD",
+  "participant": "S14",
+  "experiment": "Frozen UBFC V5 zero-shot cross-dataset evaluation",
+  "retrained_on_wesad": false,
+  "calibration_seconds": 85,
+  "rest_windows": 214,
+  "stress_windows": 130,
+  "total_windows": 344,
+  "accuracy": 0.37790697674418605,
+  "balanced_accuracy": 0.5,
+  "macro_f1": 0.2742616033755274,
+  "confusion_matrix_labels": [
+    0,
+    1
+  ],
+  "confusion_matrix": [
+    [
+      0,
+      214
+    ],
+    [
+      0,
+      130
+    ]
+  ],
+  "score_type": "raw_svm_decision_function",
+  "interpretation": "Single-participant cross-dataset pilot; not WESAD-wide validation."
+}
