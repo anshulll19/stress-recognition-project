@@ -309,4 +309,3 @@ body tbody tr:hover td {
 
 /* hide dropdown scrollbar */
 body select::picker(select) { scrollbar-width: none; }
-body select::picker(select)::-webkit-scrollbar { display: none; }
