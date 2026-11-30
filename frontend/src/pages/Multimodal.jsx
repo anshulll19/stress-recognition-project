@@ -55,7 +55,7 @@ export default function Multimodal() {
   // ==========================================
   // Left: Physiology Live State
   const [physParticipant, setPhysParticipant] = useState("s10");
-  const [physModel, setPhysModel] = useState("v3"); // "v3" | "v5"
+  const physModel = "v3"; // production model; V5 removed from the multimodal workflow
   const [physT1Bvp, setPhysT1Bvp] = useState(null);
   const [physT1Eda, setPhysT1Eda] = useState(null);
   const [physTaskBvp, setPhysTaskBvp] = useState(null);
@@ -482,17 +482,10 @@ export default function Multimodal() {
                       onChange={(e) => setPhysParticipant(e.target.value)}
                     />
                   </label>
-                  <label className={styles.field}>
+                  <div className={styles.field}>
                     <span className={styles.label}>Model</span>
-                    <select
-                      className={styles.select}
-                      value={physModel}
-                      onChange={(e) => setPhysModel(e.target.value)}
-                    >
-                      <option value="v3">V3 Random Forest</option>
-                      <option value="v5">V5 Linear SVM</option>
-                    </select>
-                  </label>
+                    <div className={styles.select}>V3 Random Forest (production)</div>
+                  </div>
                 </div>
 
                 <label className={styles.field} style={{ marginTop: "0.75rem" }}>
@@ -915,7 +908,11 @@ export default function Multimodal() {
               <h2 className={styles.sectionTitle}>
                 Weighted Blend (heuristic)
               </h2>
-              <span className={styles.badge}>0.70 Video + 0.30 Physiology</span>
+              <span className={styles.badge}>
+                {fusionResult?.blend_weights
+                  ? `${fusionResult.blend_weights[1].toFixed(2)} Video + ${fusionResult.blend_weights[0].toFixed(2)} Physiology (applied by server)`
+                  : "Weights shown after fusion runs"}
+              </span>
             </div>
 
             <div className={styles.pairingCheckboxRow}>
@@ -954,10 +951,6 @@ export default function Multimodal() {
                 Blend unavailable: pairing unasserted. Confirm user assertion
                 that both recordings belong to the same participant and task to
                 calculate multimodal blend.
-              </div>
-            ) : physModel === "v5" ? (
-              <div className={styles.blendUnavailable}>
-                Blend not available for V5: raw margin is not on a 0-1 scale.
               </div>
             ) : fusionLoading ? (
               <div className={styles.blendUnavailable}>
@@ -1067,7 +1060,7 @@ export default function Multimodal() {
 
             <p className={styles.assessmentFootnote}>
               {fusionResult?.scientific_disclaimer ||
-                "Weighted blend (video 70% / physiology 30%) is a heuristic integration. Historical multimodal benchmarks evaluated an offline TCN-LSTM model and do not apply to this live Random Forest pipeline. Research prototype, not a clinical diagnostic system."}
+                "Weighted blend is a heuristic integration. Historical multimodal benchmarks evaluated an offline TCN-LSTM model and are not validation of this live Random Forest fusion pipeline. Research prototype, not a clinical diagnostic system."}
             </p>
           </section>
         </>
@@ -1085,7 +1078,9 @@ export default function Multimodal() {
             }}
           >
             <strong>Replay Notice:</strong> Synchronized offline benchmark
-            predictions (10s non-overlapping windows) evaluated on UBFC-Phys.
+            predictions (10s non-overlapping windows) evaluated on UBFC-Phys
+            with an offline TCN-LSTM model. These historical results are not
+            validation of the live Random Forest fusion pipeline.
           </div>
 
           <section
@@ -1188,6 +1183,10 @@ export default function Multimodal() {
               Late Fusion Benchmark Across {SUBJECTS.length} Participants (
               {TOTAL_WINDOWS} Windows)
             </h2>
+            <p className={styles.sub}>
+              Historical offline benchmark. It does not validate the live
+              Random Forest fusion pipeline.
+            </p>
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
