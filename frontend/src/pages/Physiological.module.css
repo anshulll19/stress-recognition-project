@@ -488,3 +488,7 @@
 .badge { background: #fff; border-radius: var(--radius-pill); }
 .select { border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.9); }
 .diagPanel, .warningBanner, .reqBanner, .errBox, .notice { border-radius: var(--radius-md); }
+.cohort { padding: 1rem 1.25rem; background: rgba(255, 255, 255, 0.45); border: 1.5px solid rgba(255, 255, 255, 0.9); border-radius: var(--radius-lg); backdrop-filter: blur(10px); }
+.range { accent-color: var(--accent-deep); }
+.controls { grid-template-columns: 1fr 1fr; }
+.controls > .field:nth-child(3) { grid-column: 1 / -1; }

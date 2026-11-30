@@ -605,20 +605,14 @@ export default function Physiological() {
            REPLAY MODE (Historical LSTM Benchmark)
            ========================================== */
         <>
-          <fieldset className={styles.cohort}>
-            <legend>Physiological Dataset / Hardware Cohort (Replay)</legend>
-            {DATASETS.map((d) => (
-              <label key={d.id} className={styles.radio}>
-                <input
-                  type="radio"
-                  name="dataset"
-                  checked={dataset === d.id}
-                  onChange={() => setDataset(d.id)}
-                />
-                {d.label}
-              </label>
-            ))}
-          </fieldset>
+          <label className={styles.field}>
+            <span className={styles.label}>Physiological Dataset / Hardware Cohort (Replay)</span>
+            <select className={styles.select} value={dataset} onChange={(e) => setDataset(e.target.value)}>
+              {DATASETS.map((d) => (
+                <option key={d.id} value={d.id}>{d.label}</option>
+              ))}
+            </select>
+          </label>
 
           {dataset !== "ubfc" ? (
             <OtherCohort dataset={dataset} />
