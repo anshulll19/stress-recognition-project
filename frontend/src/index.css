@@ -235,3 +235,5 @@ body [class*="_uploadSection_"] {
   box-shadow: none !important;
   backdrop-filter: none !important;
 }
+
+:root { --chart-bg: rgba(255, 255, 255, 0.78); --chart-border: 1px solid rgba(255, 255, 255, 0.95); }

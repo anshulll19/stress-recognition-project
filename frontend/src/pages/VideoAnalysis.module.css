@@ -340,3 +340,5 @@
   box-shadow: none !important;
   color: #1f4d47 !important;
 }
+
+.chartContainer { background: var(--chart-bg) !important; border: var(--chart-border); border-radius: var(--radius-md); }

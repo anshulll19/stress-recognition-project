@@ -163,3 +163,4 @@
     grid-template-columns: 1fr;
   }
 }
+.chartBox { background: var(--chart-bg) !important; border: var(--chart-border); border-radius: var(--radius-md); }

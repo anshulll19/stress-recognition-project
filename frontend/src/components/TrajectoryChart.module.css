@@ -29,3 +29,6 @@
   margin-right: 0.35rem;
   border-radius: 50%;
 }
+.chart { background: var(--chart-bg) !important; border: var(--chart-border); border-radius: var(--radius-md); }
+
+.wrap { background: transparent !important; box-shadow: none !important; }

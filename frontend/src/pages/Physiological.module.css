@@ -494,3 +494,5 @@
 .controls > .field:nth-child(3) { grid-column: 1 / -1; }
 .body { grid-template-columns: 1fr; }
 .side { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: stretch; }
+
+.chartBox { background: var(--chart-bg) !important; border: var(--chart-border); border-radius: var(--radius-md); }
