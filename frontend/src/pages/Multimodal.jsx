@@ -800,7 +800,7 @@ export default function Multimodal() {
         <>
           <div
             className={styles.callout}
-            style={{ borderLeft: "4px solid var(--accent-deep)", background: "var(--accent-soft)", margin: "0.5rem 0" }}
+            style={{ border: "2px solid #fff", borderRadius: "18px", boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)", background: "var(--accent-soft)", margin: "0.5rem 0" }}
           >
             <strong>Replay Notice:</strong> Synchronized offline benchmark predictions (10s non-overlapping windows) evaluated on UBFC-Phys.
           </div>

@@ -140,7 +140,7 @@ export default function Facial() {
         </div>
       </details>
 
-      <section className={base.controls} style={{ gridTemplateColumns: "1.2fr 2fr" }}>
+      <section className={base.controls} style={{ gridTemplateColumns: "1fr" }}>
         <label className={base.field}>
           <span className={base.label}>Participant ({SUBJECTS.length} Video Cohort)</span>
           <select

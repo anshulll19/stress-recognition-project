@@ -536,3 +536,19 @@
 .engines .flip .back { transform: rotateY(180deg); display: grid; align-content: center; gap: 0.4rem; background: rgba(47, 111, 228, 0.55) !important; color: #fff; }
 .engines .flip .back .engineLabel, .engines .flip .back .engineNote { color: #fff; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .flipInner { transition: transform 0.6s !important; } }
+
+/* glass trajectory panel */
+.panel {
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 2px solid #fff !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 24px rgba(18, 58, 143, 0.16) !important;
+  backdrop-filter: blur(6px) saturate(140%);
+}
+.panelTitle { color: #0f1b4d !important; }
+.panelSub { color: #5d6f99 !important; }
+.pill[data-tone="glass"] {
+  background: rgba(255, 255, 255, 0.7) !important;
+  color: #123a8f !important;
+  border: 1.5px solid #9db8f2 !important;
+}

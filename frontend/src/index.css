@@ -237,3 +237,76 @@ body [class*="_uploadSection_"] {
 }
 
 :root { --chart-bg: rgba(255, 255, 255, 0.78); --chart-border: 1px solid rgba(255, 255, 255, 0.95); }
+
+
+/* mouse effects */
+body a:has(> svg) { transition: transform 0.25s ease, background 0.25s ease; }
+
+
+
+/* proper tables */
+body table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1.5px solid rgba(157, 184, 242, 0.7);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.5);
+}
+body th {
+  background: rgba(200, 220, 255, 0.75);
+  color: #123a8f;
+  font-weight: 600;
+  padding: 12px 14px;
+  border-bottom: 1.5px solid rgba(157, 184, 242, 0.8);
+  border-right: 1px solid rgba(157, 184, 242, 0.35);
+}
+body td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(157, 184, 242, 0.35);
+  border-right: 1px solid rgba(157, 184, 242, 0.25);
+}
+body th:last-child, body td:last-child { border-right: none; }
+body tbody tr:last-child td { border-bottom: none; }
+body tbody tr:nth-child(even) td { background: rgba(228, 236, 255, 0.5); }
+body tbody tr:hover td { background: rgba(200, 220, 255, 0.65); }
+body td:first-child { font-weight: 500; color: #0f1b4d; }
+
+/* brighter tables */
+body table {
+  background: rgba(255, 255, 255, 0.82);
+  border: 2px solid rgba(110, 150, 230, 0.85);
+  box-shadow: 0 8px 20px rgba(18, 58, 143, 0.12);
+}
+body th {
+  background: rgba(150, 185, 250, 0.85);
+  color: #0c2a73;
+  border-bottom: 2px solid rgba(110, 150, 230, 0.9);
+  border-right: 1px solid rgba(110, 150, 230, 0.5);
+}
+body td {
+  border-bottom: 1px solid rgba(110, 150, 230, 0.45);
+  border-right: 1px solid rgba(110, 150, 230, 0.35);
+  color: #0f1b4d;
+}
+body tbody tr:nth-child(even) td { background: rgba(214, 228, 255, 0.9); }
+body tbody tr:hover td { background: rgba(170, 200, 250, 0.95); }
+
+/* row lift hover */
+body tbody tr {
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+body tbody tr:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(18, 58, 143, 0.22);
+  z-index: 2;
+}
+body tbody tr:hover td {
+  background: #ffffff;
+}
+
+/* hide dropdown scrollbar */
+body select::picker(select) { scrollbar-width: none; }
+body select::picker(select)::-webkit-scrollbar { display: none; }
