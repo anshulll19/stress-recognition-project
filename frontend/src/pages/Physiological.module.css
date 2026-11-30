@@ -492,3 +492,5 @@
 .range { accent-color: var(--accent-deep); }
 .controls { grid-template-columns: 1fr 1fr; }
 .controls > .field:nth-child(3) { grid-column: 1 / -1; }
+.body { grid-template-columns: 1fr; }
+.side { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: stretch; }
