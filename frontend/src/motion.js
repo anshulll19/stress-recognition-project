@@ -1,4 +1,4 @@
-const reduce = false;
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const counted = new WeakSet();
 function countUp(el) {
   if (reduce || counted.has(el) || !el.firstChild) return;
