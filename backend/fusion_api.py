@@ -31,7 +31,7 @@ else:
     _IMPORT_ERROR = None
 
 from backend.physiology_api import get_session_or_404
-from backend.video_api import get_video_result_or_404, _VIDEO_STORE_LOCK
+from backend.video_api import get_video_result_or_404, normalize_task_id, _VIDEO_STORE_LOCK
 from backend.schemas.fusion import FusionRequest, FusionResponse
 
 router = APIRouter(prefix="/api/fusion", tags=["fusion"])
@@ -121,11 +121,11 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
             detail=f"Physiology session '{sess.session_id}' is not calibrated. Complete baseline calibration first.",
         )
 
-    task_id = request.physiology_task_id
-    if task_id not in sess.task_summaries:
+    task_id = normalize_task_id(request.physiology_task_id)
+    if task_id is None or task_id not in sess.task_summaries:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Task '{task_id}' has not been completed for physiology session '{sess.session_id}'.",
+            detail=f"Task '{request.physiology_task_id}' has not been completed for physiology session '{sess.session_id}'.",
         )
 
     phys_summary = sess.task_summaries[task_id]
@@ -143,7 +143,26 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
     # 4. Retrieve stored video result
     stored_video = get_video_result_or_404(request.video_result_id)
 
-    # 5. Validate participant matching if provided
+    # 5. Validate video task_id presence and exact match with physiology_task_id
+    video_task_id = normalize_task_id(stored_video.get("task_id"))
+    if video_task_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                f"Video result '{request.video_result_id}' has no task_id. "
+                "Task-aware multimodal fusion requires video upload to specify task_id ('T2' or 'T3')."
+            ),
+        )
+    if video_task_id != task_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                f"Task ID mismatch: physiology task is '{task_id}', "
+                f"but video result '{request.video_result_id}' belongs to task '{video_task_id}'."
+            ),
+        )
+
+    # 6. Validate participant matching if provided
     phys_pid = (sess.participant_id or "").strip()
     video_pid = (stored_video.get("participant_id") or "").strip()
     warnings: List[str] = [
@@ -163,30 +182,21 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
         participant_match = None
         warnings.append("Participant identity could not be verified from recording metadata.")
 
-    # 6. Thread-safe cross-task pairing check
-    with _VIDEO_STORE_LOCK:
-        prior_tasks = stored_video.setdefault("paired_tasks", set())
-        if prior_tasks and task_id not in prior_tasks:
-            warnings.append(
-                f"Cross-task pairing alert: video_result_id '{request.video_result_id}' was previously paired "
-                f"with task(s) {sorted(list(prior_tasks))}, but is now being paired with '{task_id}'. "
-                f"A single video recording cannot represent multiple distinct physiological tasks."
-            )
-        prior_tasks.add(task_id)
-
-    # 7. Extract, validate, and quality-annotate scores
+    # 7. Extract, validate, and quality-annotate scores (task_mean_distress_score ONLY, no fallback)
     phys_score = _validate_score_bounds(phys_summary.mean_decision_score, "mean_decision_score (physiology)")
-    video_score = _validate_score_bounds(stored_video.get("mean_distress_score"), "mean_distress_score (video)")
+    video_score = _validate_score_bounds(stored_video.get("task_mean_distress_score"), "task_mean_distress_score (video)")
 
     reliable_phys_windows = int(phys_summary.reliable_windows)
     reliable_vid_windows = int(stored_video.get("reliable_windows", 0))
     total_vid_windows = int(stored_video.get("total_windows", 0))
+    task_reliable_vid_windows = int(stored_video.get("task_reliable_windows", 0))
+    task_total_vid_windows = int(stored_video.get("task_total_windows", 0))
 
     phys_quality = "OK" if (phys_score is not None and reliable_phys_windows > 0) else "UNAVAILABLE"
 
-    if reliable_vid_windows > 0 and video_score is not None:
+    if task_reliable_vid_windows > 0 and video_score is not None:
         vid_quality = "OK"
-    elif total_vid_windows > 0 and reliable_vid_windows == 0:
+    elif task_total_vid_windows > 0 and task_reliable_vid_windows == 0:
         vid_quality = "NO_FACE"
     else:
         vid_quality = "UNAVAILABLE"
@@ -210,6 +220,20 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
         blend_score = round(float(engine_result.probability), 4)
         experimental_state = "distress" if blend_score >= 0.5 else "rest"
 
+    # 9. Thread-safe single-task pairing lock (after engine call succeeds)
+    with _VIDEO_STORE_LOCK:
+        prior_task = stored_video.get("paired_task")
+        if prior_task is None:
+            stored_video["paired_task"] = task_id
+        elif prior_task != task_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"Cross-task pairing conflict: video_result_id '{request.video_result_id}' "
+                    f"was already paired with task '{prior_task}' and cannot be re-paired with '{task_id}'."
+                ),
+            )
+
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     return FusionResponse(
@@ -224,6 +248,9 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
         video_quality=vid_quality,
         reliable_video_windows=reliable_vid_windows,
         total_video_windows=total_vid_windows,
+        task_id_video=video_task_id,
+        task_reliable_windows=task_reliable_vid_windows,
+        task_total_windows=task_total_vid_windows,
         score_type_video=stored_video.get("score_type_video", "uncalibrated_random_forest_probability"),
         blend_weights=blend_weights,
         blend_score=blend_score,
@@ -236,9 +263,8 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
         participant_match=participant_match,
         pairing_user_asserted=True,
         task_pairing_note=(
-            f"User asserts that video corresponds to task '{task_id}'. "
-            "Video distress score represents the entire uploaded video file, "
-            f"whereas physiology score evaluates task '{task_id}' alone."
+            f"User asserts that video task '{video_task_id}' corresponds to physiology task '{task_id}'. "
+            "Video distress score represents the task-only segment (excluding any resting baseline windows)."
         ),
         latency_ms=latency_ms,
         warnings=warnings,
