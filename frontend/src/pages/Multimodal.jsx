@@ -484,7 +484,7 @@ export default function Multimodal() {
                   </label>
                   <div className={styles.field}>
                     <span className={styles.label}>Model</span>
-                    <div className={styles.select}>V3 Random Forest (production)</div>
+                    <div className={styles.select} style={{ borderRadius: "14px", border: "1px solid rgba(255,255,255,0.9)", background: "rgba(255,255,255,0.7)", boxShadow: "inset 0 0 10px rgba(255,255,255,0.35)" }}>V3 Random Forest (production)</div>
                   </div>
                 </div>
 
