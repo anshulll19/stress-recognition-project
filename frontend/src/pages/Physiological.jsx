@@ -318,7 +318,7 @@ export default function Physiological() {
 
                 <div className={styles.uploadSection}>
                   <label className={styles.dropBox}>
-                    <Upload size={22} color="#6d57d8" />
+                    <Upload size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>T1 BVP File (.csv)</span>
                     <span className={styles.dropSub}>
                       {t1BvpFile ? t1BvpFile.name : "Choose BVP (64 Hz, ≥180s)"}
@@ -333,7 +333,7 @@ export default function Physiological() {
                   </label>
 
                   <label className={styles.dropBox}>
-                    <Upload size={22} color="#6d57d8" />
+                    <Upload size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>T1 EDA File (.csv)</span>
                     <span className={styles.dropSub}>
                       {t1EdaFile ? t1EdaFile.name : "Choose EDA (4 Hz, ≥180s)"}
@@ -409,7 +409,7 @@ export default function Physiological() {
 
                 <div className={styles.uploadSection}>
                   <label className={styles.dropBox}>
-                    <FileText size={22} color="#0e9f8e" />
+                    <FileText size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>{activeTaskId} BVP File (.csv)</span>
                     <span className={styles.dropSub}>
                       {taskBvpFile ? taskBvpFile.name : "Choose BVP (64 Hz, ≥40s)"}
@@ -423,7 +423,7 @@ export default function Physiological() {
                   </label>
 
                   <label className={styles.dropBox}>
-                    <FileText size={22} color="#0e9f8e" />
+                    <FileText size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>{activeTaskId} EDA File (.csv)</span>
                     <span className={styles.dropSub}>
                       {taskEdaFile ? taskEdaFile.name : "Choose EDA (4 Hz, ≥40s)"}
