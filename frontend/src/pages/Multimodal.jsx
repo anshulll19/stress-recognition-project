@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -21,6 +21,7 @@ import {
   calibratePhysiologyBaseline,
   runPhysiologyTask,
   analyzeVideo,
+  analyzeMultimodal,
 } from "../lib/api";
 import styles from "./Multimodal.module.css";
 
@@ -28,9 +29,6 @@ const SUBJECTS = Object.keys(data.subjects);
 const TOTAL_WINDOWS = Object.values(data.subjects).reduce((n, rows) => n + rows.length, 0);
 const pct = (v) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
 const num = (v) => (v === null || v === undefined ? "—" : Number(v).toFixed(3));
-
-const VIDEO_WEIGHT = 0.70;
-const PHYSIO_WEIGHT = 0.30;
 
 const SUMMARY_COLUMNS = [
   ["method", "Method"],
@@ -66,11 +64,21 @@ export default function Multimodal() {
   // Right: Video Live State
   const [videoFile, setVideoFile] = useState(null);
   const [videoResult, setVideoResult] = useState(null);
+  const [videoResultId, setVideoResultId] = useState(null);
   const [videoLoading, setVideoLoading] = useState(false);
   const [videoError, setVideoError] = useState(null);
 
-  // Pairing verification checkbox for Weighted Blend
-  const [pairingVerified, setPairingVerified] = useState(false);
+  // User pairing assertion checkbox for server-side multimodal fusion
+  const [pairingUserAsserted, setPairingUserAsserted] = useState(false);
+
+  // Server-side Multimodal Fusion State
+  const [fusionResult, setFusionResult] = useState(null);
+  const [fusionLoading, setFusionLoading] = useState(false);
+  const [fusionError, setFusionError] = useState(null);
+
+  // Monotonic generation counter and deduplication key ref
+  const requestGenRef = useRef(0);
+  const lastEvaluatedKeyRef = useRef(null);
 
   // ==========================================
   // REPLAY STATE (Legacy Aligned Benchmark)
@@ -143,6 +151,7 @@ export default function Multimodal() {
         participantId: physParticipant,
       });
       setVideoResult(vRes);
+      setVideoResultId(vRes?.video_result_id || null);
     } catch (err) {
       setVideoError(err.message);
     } finally {
@@ -243,70 +252,72 @@ export default function Multimodal() {
     if (videoResult?.warnings && Array.isArray(videoResult.warnings)) {
       videoResult.warnings.forEach((w) => list.push(`Video: ${w}`));
     }
+    if (fusionResult?.warnings && Array.isArray(fusionResult.warnings)) {
+      fusionResult.warnings.forEach((w) => list.push(`Fusion: ${w}`));
+    }
     return list;
-  }, [physResult, videoResult]);
+  }, [physResult, videoResult, fusionResult]);
 
-  // Weighted Blend (heuristic) calculation: 0.70 * video_score + 0.30 * physiology_score
-  const weightedBlend = useMemo(() => {
-    const reliableVideoWin =
-      !videoResult || videoError || !Array.isArray(videoResult.windows)
-        ? []
-        : videoResult.windows.filter(
-            (w) => w.reliable && w.distress_score !== null && w.distress_score !== undefined
-          );
+  // Reset fusion results when input modalities or task selection change
+  useEffect(() => {
+    setFusionResult(null);
+    setFusionError(null);
+    lastEvaluatedKeyRef.current = null;
+  }, [physResult, videoResultId, physTaskId, physModel]);
 
-    const hasValidVideo = reliableVideoWin.length > 0;
-    const videoScore = hasValidVideo
-      ? reliableVideoWin.reduce((acc, w) => acc + Number(w.distress_score), 0) /
-        reliableVideoWin.length
-      : null;
-
-    const hasValidPhys =
-      Boolean(physResult) &&
-      !physError &&
-      Boolean(physSummary) &&
-      physReliable > 0 &&
-      physSummary.mean_decision_score !== null &&
-      physSummary.mean_decision_score !== undefined;
-
-    if (!hasValidVideo || !hasValidPhys) {
-      return {
-        status: "unavailable",
-        message: "Blend unavailable",
-        videoScore,
-        physScore: null,
-        blendScore: null,
-      };
+  // Server-side Multimodal Fusion Trigger with Monotonic Generation Counter
+  const runFusion = useCallback(async () => {
+    if (!physResult || !videoResultId || physModel !== "v3" || !pairingUserAsserted) {
+      return;
     }
 
-    const usedModel =
-      physSummary.score_type === "raw_svm_decision_function"
-        ? "v5"
-        : physSummary.score_type === "uncalibrated_random_forest_probability"
-        ? "v3"
-        : physModel;
+    const currentGen = ++requestGenRef.current;
+    setFusionLoading(true);
+    setFusionError(null);
 
-    if (usedModel === "v5") {
-      return {
-        status: "v5_blocked",
-        message: "Blend not available for V5: raw margin is not on a 0-1 scale",
-        videoScore,
-        physScore: physSummary.mean_decision_score,
-        blendScore: null,
-      };
+    try {
+      const res = await analyzeMultimodal({
+        physiologySessionId: physResult.session_id,
+        physiologyTaskId: physTaskId,
+        videoResultId,
+        pairingUserAsserted,
+      });
+
+      // Discard stale responses if a newer request was dispatched
+      if (currentGen !== requestGenRef.current) return;
+      setFusionResult(res);
+    } catch (err) {
+      // Reset lastEvaluatedKeyRef on failure for the newest request only so retry can occur
+      if (currentGen === requestGenRef.current) {
+        lastEvaluatedKeyRef.current = null;
+        setFusionError(err.message);
+      }
+    } finally {
+      if (currentGen === requestGenRef.current) {
+        setFusionLoading(false);
+      }
     }
+  }, [physResult, videoResultId, physTaskId, physModel, pairingUserAsserted]);
 
-    const physScore = Number(physSummary.mean_decision_score);
-    const blendScore = VIDEO_WEIGHT * videoScore + PHYSIO_WEIGHT * physScore;
+  // Deduplicated trigger key (safeguards against React StrictMode development double-fires)
+  const currentInputKey = [
+    physResult?.session_id || "",
+    physTaskId || "",
+    videoResultId || "",
+    physModel || "",
+    pairingUserAsserted ? "asserted" : "unasserted",
+  ].join("::");
 
-    return {
-      status: "ok",
-      message: null,
-      videoScore,
-      physScore,
-      blendScore,
-    };
-  }, [videoResult, videoError, physResult, physError, physSummary, physReliable, physModel]);
+  useEffect(() => {
+    if (!physResult || !videoResultId || physModel !== "v3" || !pairingUserAsserted) {
+      return;
+    }
+    if (lastEvaluatedKeyRef.current === currentInputKey) {
+      return;
+    }
+    lastEvaluatedKeyRef.current = currentInputKey;
+    runFusion();
+  }, [currentInputKey, runFusion, physResult, videoResultId, physModel, pairingUserAsserted]);
 
   return (
     <div className={styles.page}>
@@ -687,44 +698,98 @@ export default function Multimodal() {
               <label className={styles.checkboxLabel}>
                 <input
                   type="checkbox"
-                  checked={pairingVerified}
-                  onChange={(e) => setPairingVerified(e.target.checked)}
+                  checked={pairingUserAsserted}
+                  onChange={(e) => setPairingUserAsserted(e.target.checked)}
                 />
-                <span>These recordings are from the same participant and task</span>
+                <span>I assert that these recordings are from the same participant and task</span>
               </label>
-              <span className={pairingVerified ? styles.pairingVerifiedBadge : styles.pairingWarningBadge}>
-                {pairingVerified ? "Pairing verified" : "Pairing not verified"}
+              <span className={pairingUserAsserted ? styles.pairingVerifiedBadge : styles.pairingWarningBadge}>
+                {pairingUserAsserted ? "User-asserted pairing" : "Unasserted pairing"}
               </span>
             </div>
 
-            {weightedBlend.status === "ok" ? (
-              <div className={styles.blendResultRow}>
-                <div className={styles.card} style={{ padding: "0.75rem 1.25rem", minWidth: "160px" }}>
-                  <p className={styles.metricLabel}>Weighted Blend Score</p>
-                  <p
-                    className={styles.metricValue}
-                    data-tone={weightedBlend.blendScore >= 0.5 ? "high" : "good"}
-                  >
-                    {num(weightedBlend.blendScore)}
-                  </p>
+            {!pairingUserAsserted ? (
+              <div className={styles.blendUnavailable}>
+                Blend unavailable: pairing unasserted. Confirm user assertion that both recordings belong to the same participant and task to calculate multimodal blend.
+              </div>
+            ) : physModel === "v5" ? (
+              <div className={styles.blendUnavailable}>
+                Blend not available for V5: raw margin is not on a 0-1 scale.
+              </div>
+            ) : fusionLoading ? (
+              <div className={styles.blendUnavailable}>
+                Computing server-side multimodal fusion...
+              </div>
+            ) : fusionError ? (
+              <div className={styles.blendUnavailable} style={{ borderLeftColor: "#e53e3e" }}>
+                <p style={{ color: "#e53e3e", margin: 0, fontWeight: 700 }}>Fusion Error: {fusionError}</p>
+                <button
+                  type="button"
+                  style={{ marginTop: "0.5rem", padding: "0.3rem 0.7rem", cursor: "pointer" }}
+                  onClick={() => {
+                    lastEvaluatedKeyRef.current = null;
+                    runFusion();
+                  }}
+                >
+                  Retry Evaluation
+                </button>
+              </div>
+            ) : fusionResult ? (
+              <div>
+                <div className={styles.blendResultRow}>
+                  <div className={styles.card} style={{ padding: "0.75rem 1.25rem", minWidth: "160px" }}>
+                    <p className={styles.metricLabel}>Server Fused Score</p>
+                    <p
+                      className={styles.metricValue}
+                      data-tone={
+                        fusionResult.blend_score !== null && fusionResult.blend_score >= 0.5 ? "high" : "good"
+                      }
+                    >
+                      {fusionResult.blend_score !== null ? num(fusionResult.blend_score) : "Unavailable"}
+                    </p>
+                  </div>
+                  <div className={styles.blendInputs}>
+                    <span className={styles.blendInputChip}>
+                      Modality: <strong>{fusionResult.modality}</strong>
+                    </span>
+                    <span className={styles.blendInputChip}>
+                      State: <strong>{fusionResult.experimental_state}</strong>
+                    </span>
+                    <span className={styles.blendInputChip}>
+                      Video ({fusionResult.blend_weights[1].toFixed(2)}): <strong>{num(fusionResult.video_score)}</strong>
+                    </span>
+                    <span className={styles.blendInputChip}>
+                      Physiology V3 ({fusionResult.blend_weights[0].toFixed(2)}): <strong>{num(fusionResult.physio_score)}</strong>
+                    </span>
+                  </div>
                 </div>
-                <div className={styles.blendInputs}>
-                  <span className={styles.blendInputChip}>
-                    Video ({VIDEO_WEIGHT.toFixed(2)}): <strong>{num(weightedBlend.videoScore)}</strong>
-                  </span>
-                  <span className={styles.blendInputChip}>
-                    Physiology V3 ({PHYSIO_WEIGHT.toFixed(2)}): <strong>{num(weightedBlend.physScore)}</strong>
-                  </span>
+
+                <p style={{ fontSize: "0.82rem", color: "var(--ink-2)", margin: "0.75rem 0 0.25rem" }}>
+                  ℹ️ <strong>Recording scope:</strong> Video score covers the entire uploaded video duration ({fusionResult.reliable_video_windows}/{fusionResult.total_video_windows} reliable windows). Physiology score evaluates task {fusionResult.physiology_task_id} alone.
+                </p>
+
+                <div style={{ marginTop: "0.5rem" }}>
+                  <button
+                    type="button"
+                    style={{ padding: "0.3rem 0.75rem", fontSize: "0.82rem", cursor: "pointer" }}
+                    onClick={() => {
+                      lastEvaluatedKeyRef.current = null;
+                      runFusion();
+                    }}
+                  >
+                    Re-evaluate Blend
+                  </button>
                 </div>
               </div>
             ) : (
               <div className={styles.blendUnavailable}>
-                {weightedBlend.message}
+                Upload both physiology baseline/task and video to compute server-side multimodal fusion.
               </div>
             )}
 
             <p className={styles.assessmentFootnote}>
-              Weighted blend (video 70% / physiology 30%) is a fixed heuristic, not validated. No significant improvement was detected over upper-face video alone (p = 0.625, N = 18). Research prototype, not a clinical diagnostic system.
+              {fusionResult?.scientific_disclaimer ||
+                "Weighted blend (video 70% / physiology 30%) is a heuristic integration. Historical multimodal benchmarks evaluated an offline TCN-LSTM model and do not apply to this live Random Forest pipeline. Research prototype, not a clinical diagnostic system."}
             </p>
           </section>
         </>

@@ -250,3 +250,38 @@ export async function analyzeVideo({
 
   return await response.json();
 }
+
+/**
+ * Perform server-side multimodal stress fusion.
+ */
+export async function analyzeMultimodal({
+  physiologySessionId,
+  physiologyTaskId,
+  videoResultId,
+  pairingUserAsserted = true,
+}) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/fusion/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        physiology_session_id: physiologySessionId,
+        physiology_task_id: physiologyTaskId,
+        video_result_id: videoResultId,
+        pairing_user_asserted: pairingUserAsserted,
+      }),
+    });
+  } catch (networkError) {
+    throw new Error(
+      `Cannot connect to fusion backend at ${API_BASE_URL}. Ensure uvicorn server is running.`
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseApiError(response));
+  }
+
+  return await response.json();
+}
+
