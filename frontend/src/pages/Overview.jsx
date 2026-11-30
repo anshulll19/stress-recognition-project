@@ -47,10 +47,17 @@ export default function Overview() {
 
           <section className={styles.engines}>
             {O.engines.map((e) => (
-              <div key={e.label} className={styles.card}>
-                <p className={styles.engineLabel}>{e.label}</p>
-                <p className={styles.engineValue}>{e.value}</p>
-                <p className={styles.engineNote}>{e.note}</p>
+              <div key={e.label} className={styles.flip} tabIndex={0}>
+                <div className={styles.flipInner}>
+                  <div className={`${styles.card} ${styles.face}`}>
+                    <p className={styles.engineLabel}>{e.label}</p>
+                    <p className={styles.engineValue}>{e.value}</p>
+                  </div>
+                  <div className={`${styles.card} ${styles.face} ${styles.back}`}>
+                    <p className={styles.engineLabel}>{e.label}</p>
+                    <p className={styles.engineNote}>{e.note}</p>
+                  </div>
+                </div>
               </div>
             ))}
           </section>
