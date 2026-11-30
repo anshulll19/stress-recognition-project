@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { OVERVIEW as O } from "../content/overview";
 import styles from "./Overview.module.css";
 import TrajectoryChart from "../components/TrajectoryChart";
@@ -7,16 +6,6 @@ function Rich({ parts }) {
   return parts.map((p, i) =>
     p.b ? <strong key={i}>{p.t}</strong> : <span key={i}>{p.t}</span>,
   );
-}
-
-function useClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
 }
 
 function CardHead({ title, subtitle, badge }) {
@@ -36,7 +25,6 @@ function CardHead({ title, subtitle, badge }) {
 }
 
 export default function Overview() {
-  const clock = useClock();
 
   return (
     <div className={styles.overview}>
@@ -82,26 +70,7 @@ export default function Overview() {
             <TrajectoryChart />
           </section>
 
-          <section className={styles.card}>
-            <CardHead
-              title={O.telemetry.title}
-              subtitle={O.telemetry.subtitle}
-            />
-            <dl className={styles.rows}>
-              <div className={styles.row}>
-                <dt className={styles.rowLabel}>System Clock:</dt>
-                <dd className={styles.rowValue}>{clock}</dd>
-              </div>
-              {O.telemetry.rows.map((r) => (
-                <div key={r.label} className={styles.row} data-tone={r.tone}>
-                  <dt className={styles.rowLabel}>{r.label}</dt>
-                  <dd className={styles.rowValue}>{r.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className={styles.card}>
+<section className={styles.card}>
             <h2 className={styles.cardTitle} style={{ marginBottom: "1rem" }}>
               Model Registry
             </h2>
