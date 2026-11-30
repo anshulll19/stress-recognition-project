@@ -57,6 +57,21 @@ def get_video_result_or_404(video_result_id: str) -> Dict[str, Any]:
     return result
 
 
+def normalize_task_id(value: Optional[str]) -> Optional[str]:
+    """Normalize and validate an optional task identifier ('T2' or 'T3')."""
+    if value is None:
+        return None
+    normalized = value.strip().upper()
+    if not normalized:
+        return None
+    if normalized not in {"T2", "T3"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unsupported task_id '{value}'. Allowed values: 'T2', 'T3'.",
+        )
+    return normalized
+
+
 def get_video_adapter() -> VideoStressAdapter:
     """Lazily load and cache the VideoStressAdapter instance."""
     global _adapter
@@ -147,11 +162,20 @@ async def analyze_video(
     rest_end_s: Optional[float] = Form(None, description="T1 rest segment end time in seconds"),
     rest_video: Optional[UploadFile] = File(None, description="Optional separate T1 resting baseline video"),
     participant_id: Optional[str] = Form("runtime_user", description="Identifier for session/user"),
+    task_id: Optional[str] = Form(None, description="Optional task identifier ('T2' or 'T3')"),
 ):
     """
     Accept an MP4/MOV video upload, extract 19 upper-face MediaPipe features at 5 FPS / 10s windows,
     and predict Distress Scores with strict quality gating (face fraction >= 0.80).
     """
+    normalized_task_id = normalize_task_id(task_id)
+
+    if (rest_start_s is None) != (rest_end_s is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Both rest_start_s and rest_end_s must be provided together for T1 resting segment selection.",
+        )
+
     allowed_extensions = {".mp4", ".mov", ".m4v"}
     filename = video.filename or "uploaded_video.mp4"
     ext = Path(filename).suffix.lower()
@@ -312,6 +336,8 @@ async def analyze_video(
         reliable_scores = [w["distress_score"] for w in processed_windows if w["distress_score"] is not None]
         mean_score = sum(reliable_scores) / len(reliable_scores) if reliable_scores else None
         task_mean_score = sum(task_window_scores) / len(task_window_scores) if task_window_scores else None
+        task_total_windows = sum(1 for w in processed_windows if not w["is_baseline_window"])
+        task_reliable_windows = len(task_window_scores)
 
         stress_count = sum(1 for w in processed_windows if w["predicted_class"] == 1)
         rest_count = sum(1 for w in processed_windows if w["predicted_class"] == 0)
@@ -323,13 +349,16 @@ async def analyze_video(
             "video_result_id": video_result_id,
             "created_at": time.time(),
             "participant_id": participant_id,
+            "task_id": normalized_task_id,
             "total_windows": len(processed_windows),
             "reliable_windows": len(reliable_scores),
             "unreliable_windows": unreliable_count,
+            "task_total_windows": task_total_windows,
+            "task_reliable_windows": task_reliable_windows,
             "mean_distress_score": round(mean_score, 4) if mean_score is not None else None,
             "task_mean_distress_score": round(task_mean_score, 4) if task_mean_score is not None else None,
             "score_type_video": "uncalibrated_random_forest_probability",
-            "paired_tasks": set(),
+            "paired_task": None,
         }
 
         with _VIDEO_STORE_LOCK:
@@ -347,12 +376,15 @@ async def analyze_video(
             "storage_note": "Stored in server memory with 1-hour TTL (single-process bound).",
             "filename": filename,
             "participant_id": participant_id,
+            "task_id": normalized_task_id,
             "video_duration_s": round(duration, 2),
             "target_fps": adapter.extractor.target_fps,
             "window_duration_s": adapter.extractor.window_duration,
             "total_windows": len(processed_windows),
             "reliable_windows": len(reliable_scores),
             "unreliable_windows": unreliable_count,
+            "task_total_windows": task_total_windows,
+            "task_reliable_windows": task_reliable_windows,
             "baseline_summary": {
                 "rest_start_s": rest_start_s,
                 "rest_end_s": rest_end_s,

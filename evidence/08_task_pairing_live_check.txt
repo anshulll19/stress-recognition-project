@@ -1,0 +1,12 @@
+Live HTTP check of task-aware fusion pairing.
+Date 2026-11-30, branch fix/task-aware-fusion-pairing.
+Clip: test_videos/vid_s1_T3.mp4 (participant s1), labelled participant s10 with task_id=T2.
+Tests route behaviour only; the scores are not a real pairing. s10 physiology is in V3's training set.
+
+1. T2 session + video uploaded with task_id=T2
+   Result: 200, modality FUSED, blend_weights [0.3, 0.7], task_id_video T2,
+   physio 1.0, video 0.8168, blend 0.8718.
+2. T3 session + the same T2 video
+   Result: 422 "Task ID mismatch: physiology task is 'T3', but video result belongs to task 'T2'."
+3. T2 session + video uploaded with no task_id
+   Result: rejected "has no task_id. Task-aware multimodal fusion requires video upload to specify task_id ('T2' or 'T3')."

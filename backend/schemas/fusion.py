@@ -42,6 +42,9 @@ class FusionResponse(BaseModel):
     video_quality: str = Field(..., description="'OK', 'NO_FACE', or 'UNAVAILABLE'")
     reliable_video_windows: int
     total_video_windows: int
+    task_id_video: str = Field(..., description="Task identifier stored with the video result ('T2' or 'T3')")
+    task_reliable_windows: int = Field(..., description="Reliable non-baseline windows in the video task segment")
+    task_total_windows: int = Field(..., description="Total non-baseline windows in the video task segment")
     score_type_video: str = "uncalibrated_random_forest_probability"
 
     blend_weights: List[float] = Field(..., description="[w_physio, w_video] actually applied")
