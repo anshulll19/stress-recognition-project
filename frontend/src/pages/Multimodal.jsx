@@ -26,8 +26,12 @@ import {
 import styles from "./Multimodal.module.css";
 
 const SUBJECTS = Object.keys(data.subjects);
-const TOTAL_WINDOWS = Object.values(data.subjects).reduce((n, rows) => n + rows.length, 0);
-const pct = (v) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
+const TOTAL_WINDOWS = Object.values(data.subjects).reduce(
+  (n, rows) => n + rows.length,
+  0,
+);
+const pct = (v) =>
+  v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`;
 const num = (v) => (v === null || v === undefined ? "—" : Number(v).toFixed(3));
 
 const SUMMARY_COLUMNS = [
@@ -51,7 +55,7 @@ export default function Multimodal() {
   // ==========================================
   // Left: Physiology Live State
   const [physParticipant, setPhysParticipant] = useState("s10");
-  const [physModel, setPhysModel] = useState("v3"); // "v3" | "v5"
+  const physModel = "v3"; // production model; V5 removed from the multimodal workflow
   const [physT1Bvp, setPhysT1Bvp] = useState(null);
   const [physT1Eda, setPhysT1Eda] = useState(null);
   const [physTaskBvp, setPhysTaskBvp] = useState(null);
@@ -63,6 +67,7 @@ export default function Multimodal() {
 
   // Right: Video Live State
   const [videoFile, setVideoFile] = useState(null);
+  const [videoTaskId, setVideoTaskId] = useState("T2");
   const [videoResult, setVideoResult] = useState(null);
   const [videoResultId, setVideoResultId] = useState(null);
   const [videoLoading, setVideoLoading] = useState(false);
@@ -89,9 +94,9 @@ export default function Multimodal() {
   const rows = useMemo(
     () =>
       data.subjects[replaySubject].map((values) =>
-        Object.fromEntries(data.columns.map((c, i) => [c, values[i]]))
+        Object.fromEntries(data.columns.map((c, i) => [c, values[i]])),
       ),
-    [replaySubject]
+    [replaySubject],
   );
 
   const row = rows[Math.min(win, rows.length - 1)];
@@ -103,7 +108,9 @@ export default function Multimodal() {
   const handleRunLivePhysiology = async (e) => {
     e.preventDefault();
     if (!physT1Bvp || !physT1Eda || !physTaskBvp || !physTaskEda) {
-      setPhysError("Please select T1 Baseline BVP/EDA files and Task BVP/EDA files.");
+      setPhysError(
+        "Please select T1 Baseline BVP/EDA files and Task BVP/EDA files.",
+      );
       return;
     }
     setPhysLoading(true);
@@ -149,6 +156,7 @@ export default function Multimodal() {
       const vRes = await analyzeVideo({
         videoFile,
         participantId: physParticipant,
+        taskId: videoTaskId,
       });
       setVideoResult(vRes);
       setVideoResultId(vRes?.video_result_id || null);
@@ -177,7 +185,11 @@ export default function Multimodal() {
       score: w.reliable ? w.distress_score : null,
       marker: w.reliable ? null : 0.05,
       reliable: w.reliable,
-      fill: !w.reliable ? "#b8aed8" : w.distress_score >= 0.5 ? "#d63b3b" : "#1fae5b",
+      fill: !w.reliable
+        ? "#b8aed8"
+        : w.distress_score >= 0.5
+          ? "#d63b3b"
+          : "#1fae5b",
     }));
   }, [videoResult]);
 
@@ -188,7 +200,12 @@ export default function Multimodal() {
 
   const physAssessment = useMemo(() => {
     if (!physResult || physError || !physSummary || physReliable === 0) {
-      return { state: "Unavailable", label: "Unavailable", reliable: physReliable, total: physTotal };
+      return {
+        state: "Unavailable",
+        label: "Unavailable",
+        reliable: physReliable,
+        total: physTotal,
+      };
     }
     const stressPct = physSummary.stress_percentage ?? 0;
     const isDistress = stressPct >= 50;
@@ -200,19 +217,36 @@ export default function Multimodal() {
     };
   }, [physResult, physError, physSummary, physReliable, physTotal]);
 
+  const returnedVideoTaskId = videoResult?.task_id ?? null;
+  const taskMismatch = videoTaskId !== physTaskId;
+
   const vidReliable = videoResult?.reliable_windows ?? 0;
   const vidTotal = videoResult?.total_windows ?? 0;
 
   const videoAssessment = useMemo(() => {
     if (!videoResult || videoError || vidReliable === 0) {
-      return { state: "Unavailable", label: "Unavailable", reliable: vidReliable, total: vidTotal };
+      return {
+        state: "Unavailable",
+        label: "Unavailable",
+        reliable: vidReliable,
+        total: vidTotal,
+      };
     }
-    const reliableWindows = (videoResult.windows || []).filter((w) => w.reliable);
+    const reliableWindows = (videoResult.windows || []).filter(
+      (w) => w.reliable,
+    );
     if (reliableWindows.length === 0) {
-      return { state: "Unavailable", label: "Unavailable", reliable: 0, total: vidTotal };
+      return {
+        state: "Unavailable",
+        label: "Unavailable",
+        reliable: 0,
+        total: vidTotal,
+      };
     }
     const distressCount = reliableWindows.filter(
-      (w) => String(w.predicted_state).toLowerCase() === "distress" || w.predicted_class === 1
+      (w) =>
+        String(w.predicted_state).toLowerCase() === "distress" ||
+        w.predicted_class === 1,
     ).length;
     const isDistress = distressCount > reliableWindows.length / 2;
     return {
@@ -238,7 +272,10 @@ export default function Multimodal() {
     if (p === "Rest" && v === "Rest") {
       return { text: "Both modalities indicate rest", tone: "rest" };
     }
-    return { text: "Modalities disagree. Interpret with caution", tone: "warn" };
+    return {
+      text: "Modalities disagree. Interpret with caution",
+      tone: "warn",
+    };
   }, [physAssessment.state, videoAssessment.state]);
 
   const allWarnings = useMemo(() => {
@@ -246,7 +283,10 @@ export default function Multimodal() {
     if (physResult?.warnings && Array.isArray(physResult.warnings)) {
       physResult.warnings.forEach((w) => list.push(`Physiology: ${w}`));
     }
-    if (physResult?.session_warnings && Array.isArray(physResult.session_warnings)) {
+    if (
+      physResult?.session_warnings &&
+      Array.isArray(physResult.session_warnings)
+    ) {
       physResult.session_warnings.forEach((w) => list.push(`Physiology: ${w}`));
     }
     if (videoResult?.warnings && Array.isArray(videoResult.warnings)) {
@@ -267,7 +307,13 @@ export default function Multimodal() {
 
   // Server-side Multimodal Fusion Trigger with Monotonic Generation Counter
   const runFusion = useCallback(async () => {
-    if (!physResult || !videoResultId || physModel !== "v3" || !pairingUserAsserted) {
+    if (
+      !physResult ||
+      !videoResultId ||
+      physModel !== "v3" ||
+      !pairingUserAsserted ||
+      taskMismatch
+    ) {
       return;
     }
 
@@ -297,7 +343,7 @@ export default function Multimodal() {
         setFusionLoading(false);
       }
     }
-  }, [physResult, videoResultId, physTaskId, physModel, pairingUserAsserted]);
+  }, [physResult, videoResultId, physTaskId, physModel, pairingUserAsserted, taskMismatch]);
 
   // Deduplicated trigger key (safeguards against React StrictMode development double-fires)
   const currentInputKey = [
@@ -309,7 +355,13 @@ export default function Multimodal() {
   ].join("::");
 
   useEffect(() => {
-    if (!physResult || !videoResultId || physModel !== "v3" || !pairingUserAsserted) {
+    if (
+      !physResult ||
+      !videoResultId ||
+      physModel !== "v3" ||
+      !pairingUserAsserted ||
+      taskMismatch
+    ) {
       return;
     }
     if (lastEvaluatedKeyRef.current === currentInputKey) {
@@ -317,7 +369,15 @@ export default function Multimodal() {
     }
     lastEvaluatedKeyRef.current = currentInputKey;
     runFusion();
-  }, [currentInputKey, runFusion, physResult, videoResultId, physModel, pairingUserAsserted]);
+  }, [
+    currentInputKey,
+    runFusion,
+    physResult,
+    videoResultId,
+    physModel,
+    pairingUserAsserted,
+    taskMismatch,
+  ]);
 
   return (
     <div className={styles.page}>
@@ -325,11 +385,14 @@ export default function Multimodal() {
         <div>
           <h1 className={styles.title}>Multimodal Signal Comparison</h1>
           <p className={styles.sub}>
-            Independent side-by-side evaluation of cardiovascular physiology and upper-face video affect
+            Independent side-by-side evaluation of cardiovascular physiology and
+            upper-face video affect
           </p>
         </div>
         <span className={styles.badge}>
-          {activeTab === "live" ? "Live Modality Ingestion" : "Replay (historical LSTM results)"}
+          {activeTab === "live"
+            ? "Live Modality Ingestion"
+            : "Replay (historical LSTM results)"}
         </span>
       </header>
 
@@ -371,9 +434,15 @@ export default function Multimodal() {
             className={styles.callout}
             style={{ border: "2px solid #fff", borderRadius: "18px", boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)", background: "var(--accent-soft)" }}
           >
-            <strong>Multimodal Research Scope:</strong> Fusion is future research work; no
-            significant improvement was detected over upper-face video alone (fixed blend p = 0.625,
-            nested stacking p = 0.701, N = 18).
+            <strong>Multimodal Research Scope:</strong> Fusion is future
+            research work; no significant improvement was detected over
+            upper-face video alone (fixed blend p = 0.625, nested stacking p =
+            0.701, N = 18).
+          </div>
+
+          <div className={styles.callout}>
+            <strong>Physiology Task:</strong> {physTaskId} &nbsp;|&nbsp;{" "}
+            <strong>Video Task:</strong> {videoTaskId}
           </div>
 
           {/* Side-by-side Live Ingestion Columns */}
@@ -381,17 +450,26 @@ export default function Multimodal() {
             {/* Left Column: Live Physiology Result */}
             <section className={styles.card}>
               <div className={styles.colHeader}>
-                <h2 className={styles.sectionTitle}>Live Physiology Modality</h2>
+                <h2 className={styles.sectionTitle}>
+                  Live Physiology Modality
+                </h2>
                 <span className={`${styles.modalityTag} ${styles.physioTag}`}>
                   BVP (64 Hz) + EDA (4 Hz)
                 </span>
               </div>
               <p className={styles.sub} style={{ marginBottom: "1rem" }}>
-                Deployed runtime pipeline: 30 s temporal windows with 5 s sliding stride.
+                Deployed runtime pipeline: 30 s temporal windows with 5 s
+                sliding stride.
               </p>
 
               <form onSubmit={handleRunLivePhysiology}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "0.5rem",
+                  }}
+                >
                   <label className={styles.field}>
                     <span className={styles.label}>Participant ID</span>
                     <input
@@ -401,20 +479,32 @@ export default function Multimodal() {
                       onChange={(e) => setPhysParticipant(e.target.value)}
                     />
                   </label>
-                  <label className={styles.field}>
+                  <div className={styles.field}>
                     <span className={styles.label}>Model</span>
-                    <select
-                      className={styles.select}
-                      value={physModel}
-                      onChange={(e) => setPhysModel(e.target.value)}
-                    >
-                      <option value="v3">V3 Random Forest</option>
-                      <option value="v5">V5 Linear SVM</option>
-                    </select>
-                  </label>
+                    <div className={styles.select} style={{ borderRadius: "14px", border: "1px solid rgba(255,255,255,0.9)", background: "rgba(255,255,255,0.7)", boxShadow: "inset 0 0 10px rgba(255,255,255,0.35)" }}>V3 Random Forest (production)</div>
+                  </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "0.75rem" }}>
+                <label className={styles.field} style={{ marginTop: "0.75rem" }}>
+                  <span className={styles.label}>Physiology Task</span>
+                  <select
+                    className={styles.select}
+                    value={physTaskId}
+                    onChange={(e) => setPhysTaskId(e.target.value)}
+                  >
+                    <option value="T2">T2 — Speech</option>
+                    <option value="T3">T3 — Mental Arithmetic</option>
+                  </select>
+                </label>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "0.5rem",
+                    marginTop: "0.75rem",
+                  }}
+                >
                   <label className={styles.dropArea}>
                     <Upload size={18} color="#0e9f8e" />
                     <span className={styles.dropText}>T1 BVP (≥180s)</span>
@@ -422,7 +512,9 @@ export default function Multimodal() {
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setPhysT1Bvp(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setPhysT1Bvp(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                     />
                   </label>
@@ -433,32 +525,53 @@ export default function Multimodal() {
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setPhysT1Eda(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setPhysT1Eda(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                     />
                   </label>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "0.75rem" }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "0.5rem",
+                    marginTop: "0.75rem",
+                  }}
+                >
                   <label className={styles.dropArea}>
                     <Upload size={18} color="#0e9f8e" />
-                    <span className={styles.dropText}>{physTaskId} BVP (≥40s)</span>
-                    <small>{physTaskBvp ? physTaskBvp.name : "Select CSV"}</small>
+                    <span className={styles.dropText}>
+                      {physTaskId} BVP (≥40s)
+                    </span>
+                    <small>
+                      {physTaskBvp ? physTaskBvp.name : "Select CSV"}
+                    </small>
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setPhysTaskBvp(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setPhysTaskBvp(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                     />
                   </label>
                   <label className={styles.dropArea}>
                     <Upload size={18} color="#0e9f8e" />
-                    <span className={styles.dropText}>{physTaskId} EDA (≥40s)</span>
-                    <small>{physTaskEda ? physTaskEda.name : "Select CSV"}</small>
+                    <span className={styles.dropText}>
+                      {physTaskId} EDA (≥40s)
+                    </span>
+                    <small>
+                      {physTaskEda ? physTaskEda.name : "Select CSV"}
+                    </small>
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setPhysTaskEda(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setPhysTaskEda(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                     />
                   </label>
@@ -467,14 +580,29 @@ export default function Multimodal() {
                 <button
                   type="submit"
                   className={styles.btnAction}
-                  disabled={physLoading || !physT1Bvp || !physT1Eda || !physTaskBvp || !physTaskEda}
+                  disabled={
+                    physLoading ||
+                    !physT1Bvp ||
+                    !physT1Eda ||
+                    !physTaskBvp ||
+                    !physTaskEda
+                  }
                 >
-                  {physLoading ? "Calibrating & Evaluating…" : "Run Live Physiology Inference"}
+                  {physLoading
+                    ? "Calibrating & Evaluating…"
+                    : "Run Live Physiology Inference"}
                 </button>
               </form>
 
               {physError && (
-                <div className={styles.callout} style={{ background: "#fde6e6", color: "#d63b3b", marginTop: "0.75rem" }}>
+                <div
+                  className={styles.callout}
+                  style={{
+                    background: "#fde6e6",
+                    color: "#d63b3b",
+                    marginTop: "0.75rem",
+                  }}
+                >
                   <strong>Error:</strong> {physError}
                 </div>
               )}
@@ -486,12 +614,17 @@ export default function Multimodal() {
                       <p className={styles.metricLabel}>Dominant State</p>
                       <p
                         className={styles.metricValue}
-                        data-tone={physResult.summary?.dominant_state === "distress" ? "high" : "good"}
+                        data-tone={
+                          physResult.summary?.dominant_state === "distress"
+                            ? "high"
+                            : "good"
+                        }
                       >
                         {physResult.summary?.dominant_state?.toUpperCase()}
                       </p>
                       <p className={styles.metricNote}>
-                        {physResult.summary?.stress_percentage?.toFixed(1)}% Distress
+                        {physResult.summary?.stress_percentage?.toFixed(1)}%
+                        Distress
                       </p>
                     </div>
                     <div className={styles.card} style={{ padding: "0.75rem" }}>
@@ -510,9 +643,18 @@ export default function Multimodal() {
                       <BarChart data={livePhysChart}>
                         <CartesianGrid stroke="#e9e9f1" vertical={false} />
                         <XAxis dataKey="name" stroke="#6b6b7b" />
-                        <YAxis stroke="#6b6b7b" domain={physModel === "v3" ? [0, 1] : ["auto", "auto"]} />
+                        <YAxis
+                          stroke="#6b6b7b"
+                          domain={
+                            physModel === "v3" ? [0, 1] : ["auto", "auto"]
+                          }
+                        />
                         <Tooltip formatter={(v) => [num(v), "Score"]} />
-                        <ReferenceLine y={physModel === "v3" ? 0.5 : 0.0} stroke="#d63b3b" strokeDasharray="3 3" />
+                        <ReferenceLine
+                          y={physModel === "v3" ? 0.5 : 0.0}
+                          stroke="#d63b3b"
+                          strokeDasharray="3 3"
+                        />
                         <Bar dataKey="score" isAnimationActive={false}>
                           {livePhysChart.map((e, idx) => (
                             <Cell key={`phys-${idx}`} fill={e.fill} />
@@ -534,14 +676,35 @@ export default function Multimodal() {
                 </span>
               </div>
               <p className={styles.sub} style={{ marginBottom: "1rem" }}>
-                Deployed runtime pipeline: 10 s non-overlapping windows (speech confound isolated).
+                Deployed runtime pipeline: 10 s non-overlapping windows (speech
+                confound isolated).
               </p>
 
               <form onSubmit={handleRunLiveVideo}>
-                <label className={styles.dropArea} style={{ minHeight: "155px" }}>
+                <label className={styles.field} style={{ marginBottom: "0.75rem" }}>
+                  <span className={styles.label}>Video Task</span>
+                  <select
+                    className={styles.select}
+                    value={videoTaskId}
+                    onChange={(e) => setVideoTaskId(e.target.value)}
+                  >
+                    <option value="T2">T2 — Speech</option>
+                    <option value="T3">T3 — Mental Arithmetic</option>
+                  </select>
+                </label>
+                <label
+                  className={styles.dropArea}
+                  style={{ minHeight: "155px" }}
+                >
                   <FileVideo size={28} color="#6d57d8" />
-                  <span className={styles.dropText}>Target Video Recording (.mp4, .mov)</span>
-                  <small>{videoFile ? videoFile.name : "Select video recording (≥10s)"}</small>
+                  <span className={styles.dropText}>
+                    Target Video Recording (.mp4, .mov)
+                  </span>
+                  <small>
+                    {videoFile
+                      ? videoFile.name
+                      : "Select video recording (≥10s)"}
+                  </small>
                   <input
                     type="file"
                     accept=".mp4,.mov,.m4v"
@@ -555,12 +718,21 @@ export default function Multimodal() {
                   className={styles.btnAction}
                   disabled={videoLoading || !videoFile}
                 >
-                  {videoLoading ? "Tracking Landmarks & Scoring…" : "Run Live Video Analysis"}
+                  {videoLoading
+                    ? "Tracking Landmarks & Scoring…"
+                    : "Run Live Video Analysis"}
                 </button>
               </form>
 
               {videoError && (
-                <div className={styles.callout} style={{ background: "#fde6e6", color: "#d63b3b", marginTop: "0.75rem" }}>
+                <div
+                  className={styles.callout}
+                  style={{
+                    background: "#fde6e6",
+                    color: "#d63b3b",
+                    marginTop: "0.75rem",
+                  }}
+                >
                   <strong>Error:</strong> {videoError}
                 </div>
               )}
@@ -569,32 +741,48 @@ export default function Multimodal() {
                 <div style={{ marginTop: "1rem" }}>
                   <div className={styles.metrics}>
                     <div className={styles.card} style={{ padding: "0.75rem" }}>
-                      <p className={styles.metricLabel}>Session Distress Score</p>
+                      <p className={styles.metricLabel}>
+                        Session Distress Score
+                      </p>
                       <p
                         className={styles.metricValue}
                         data-tone={
-                          videoResult.session_summary.mean_distress_score === null
+                          videoResult.session_summary.mean_distress_score ===
+                          null
                             ? undefined
-                            : videoResult.session_summary.mean_distress_score >= 0.5
-                            ? "high"
-                            : "good"
+                            : videoResult.session_summary.mean_distress_score >=
+                                0.5
+                              ? "high"
+                              : "good"
                         }
                       >
                         {num(videoResult.session_summary.mean_distress_score)}
                       </p>
                       <p className={styles.metricNote}>
-                        {videoResult.reliable_windows} / {videoResult.total_windows} Reliable
+                        {videoResult.reliable_windows} /{" "}
+                        {videoResult.total_windows} Reliable
+                      </p>
+                      <p className={styles.metricNote}>
+                        Task returned by backend: {returnedVideoTaskId ?? "none"}
                       </p>
                     </div>
                     <div className={styles.card} style={{ padding: "0.75rem" }}>
-                      <p className={styles.metricLabel}>Quality Gating (≥80%)</p>
+                      <p className={styles.metricLabel}>
+                        Quality Gating (≥80%)
+                      </p>
                       <p
                         className={styles.metricValue}
-                        data-tone={videoResult.unreliable_windows === 0 ? "good" : "warn"}
+                        data-tone={
+                          videoResult.unreliable_windows === 0 ? "good" : "warn"
+                        }
                       >
-                        {videoResult.unreliable_windows === 0 ? "100% Valid" : `${videoResult.unreliable_windows} Unreliable`}
+                        {videoResult.unreliable_windows === 0
+                          ? "100% Valid"
+                          : `${videoResult.unreliable_windows} Unreliable`}
                       </p>
-                      <p className={styles.metricNote}>Unreliable windows marked unavailable</p>
+                      <p className={styles.metricNote}>
+                        Unreliable windows marked unavailable
+                      </p>
                     </div>
                   </div>
 
@@ -603,22 +791,37 @@ export default function Multimodal() {
                       <BarChart data={liveVideoChart}>
                         <CartesianGrid stroke="#e9e9f1" vertical={false} />
                         <XAxis dataKey="name" stroke="#6b6b7b" />
-                        <YAxis stroke="#6b6b7b" domain={[0, 1]} ticks={[0, 0.5, 1]} />
+                        <YAxis
+                          stroke="#6b6b7b"
+                          domain={[0, 1]}
+                          ticks={[0, 0.5, 1]}
+                        />
                         <Tooltip
                           formatter={(v, name, item) => {
                             if (!item.payload.reliable) {
-                              return ["Unavailable (<80% face quality)", "Distress Score"];
+                              return [
+                                "Unavailable (<80% face quality)",
+                                "Distress Score",
+                              ];
                             }
                             return [num(v), "Distress Score"];
                           }}
                         />
-                        <ReferenceLine y={0.5} stroke="#d63b3b" strokeDasharray="3 3" />
+                        <ReferenceLine
+                          y={0.5}
+                          stroke="#d63b3b"
+                          strokeDasharray="3 3"
+                        />
                         <Bar dataKey="score" isAnimationActive={false}>
                           {liveVideoChart.map((e, idx) => (
                             <Cell key={`vid-${idx}`} fill={e.fill} />
                           ))}
                         </Bar>
-                        <Bar dataKey="marker" fill="#b8aed8" isAnimationActive={false} />
+                        <Bar
+                          dataKey="marker"
+                          fill="#b8aed8"
+                          isAnimationActive={false}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -631,7 +834,9 @@ export default function Multimodal() {
           {(physResult || videoResult) && (
             <section className={styles.assessmentPanel}>
               <div className={styles.colHeader}>
-                <h2 className={styles.sectionTitle}>Combined Assessment (agreement summary)</h2>
+                <h2 className={styles.sectionTitle}>
+                  Combined Assessment (agreement summary)
+                </h2>
                 <span className={styles.badge}>Independent Agreement</span>
               </div>
 
@@ -645,7 +850,8 @@ export default function Multimodal() {
                     {physAssessment.label}
                   </span>
                   <span className={styles.windowCount}>
-                    ({physAssessment.reliable} / {physAssessment.total} reliable windows)
+                    ({physAssessment.reliable} / {physAssessment.total} reliable
+                    windows)
                   </span>
                 </div>
 
@@ -658,12 +864,16 @@ export default function Multimodal() {
                     {videoAssessment.label}
                   </span>
                   <span className={styles.windowCount}>
-                    ({videoAssessment.reliable} / {videoAssessment.total} reliable windows)
+                    ({videoAssessment.reliable} / {videoAssessment.total}{" "}
+                    reliable windows)
                   </span>
                 </div>
               </div>
 
-              <div className={styles.agreementBox} data-tone={agreementSummary.tone}>
+              <div
+                className={styles.agreementBox}
+                data-tone={agreementSummary.tone}
+              >
                 <p className={styles.agreementText}>{agreementSummary.text}</p>
               </div>
 
@@ -682,7 +892,9 @@ export default function Multimodal() {
               )}
 
               <p className={styles.assessmentFootnote}>
-                Not paired: modalities shown independently. This is an agreement summary, not a fused or validated score. Fusion is future research work.
+                Not paired: modalities shown independently. This is an agreement
+                summary, not a fused or validated score. Fusion is future
+                research work.
               </p>
             </section>
           )}
@@ -690,8 +902,14 @@ export default function Multimodal() {
           {/* Weighted Blend (heuristic) Card */}
           <section className={styles.blendCard}>
             <div className={styles.colHeader}>
-              <h2 className={styles.sectionTitle}>Weighted Blend (heuristic)</h2>
-              <span className={styles.badge}>0.70 Video + 0.30 Physiology</span>
+              <h2 className={styles.sectionTitle}>
+                Weighted Blend (heuristic)
+              </h2>
+              <span className={styles.badge}>
+                {fusionResult?.blend_weights
+                  ? `${fusionResult.blend_weights[1].toFixed(2)} Video + ${fusionResult.blend_weights[0].toFixed(2)} Physiology (applied by server)`
+                  : "Weights shown after fusion runs"}
+              </span>
             </div>
 
             <div className={styles.pairingCheckboxRow}>
@@ -701,31 +919,55 @@ export default function Multimodal() {
                   checked={pairingUserAsserted}
                   onChange={(e) => setPairingUserAsserted(e.target.checked)}
                 />
-                <span>I assert that these recordings are from the same participant and task</span>
+                <span>
+                  I assert that these recordings are from the same participant
+                  and task
+                </span>
               </label>
-              <span className={pairingUserAsserted ? styles.pairingVerifiedBadge : styles.pairingWarningBadge}>
-                {pairingUserAsserted ? "User-asserted pairing" : "Unasserted pairing"}
+              <span
+                className={
+                  pairingUserAsserted
+                    ? styles.pairingVerifiedBadge
+                    : styles.pairingWarningBadge
+                }
+              >
+                {pairingUserAsserted
+                  ? "User-asserted pairing"
+                  : "Unasserted pairing"}
               </span>
             </div>
 
-            {!pairingUserAsserted ? (
-              <div className={styles.blendUnavailable}>
-                Blend unavailable: pairing unasserted. Confirm user assertion that both recordings belong to the same participant and task to calculate multimodal blend.
+            {taskMismatch ? (
+              <div className={styles.blendUnavailable} style={{ borderLeftColor: "#e53e3e" }}>
+                <p style={{ color: "#e53e3e", margin: 0, fontWeight: 700 }}>
+                  Fusion blocked: task mismatch. Physiology task is {physTaskId}, video task is {videoTaskId}. Select the same task for both to enable fusion.
+                </p>
               </div>
-            ) : physModel === "v5" ? (
+            ) : !pairingUserAsserted ? (
               <div className={styles.blendUnavailable}>
-                Blend not available for V5: raw margin is not on a 0-1 scale.
+                Blend unavailable: pairing unasserted. Confirm user assertion
+                that both recordings belong to the same participant and task to
+                calculate multimodal blend.
               </div>
             ) : fusionLoading ? (
               <div className={styles.blendUnavailable}>
                 Computing server-side multimodal fusion...
               </div>
             ) : fusionError ? (
-              <div className={styles.blendUnavailable} style={{ borderLeftColor: "#e53e3e" }}>
-                <p style={{ color: "#e53e3e", margin: 0, fontWeight: 700 }}>Fusion Error: {fusionError}</p>
+              <div
+                className={styles.blendUnavailable}
+                style={{ borderLeftColor: "#e53e3e" }}
+              >
+                <p style={{ color: "#e53e3e", margin: 0, fontWeight: 700 }}>
+                  Fusion Error: {fusionError}
+                </p>
                 <button
                   type="button"
-                  style={{ marginTop: "0.5rem", padding: "0.3rem 0.7rem", cursor: "pointer" }}
+                  style={{
+                    marginTop: "0.5rem",
+                    padding: "0.3rem 0.7rem",
+                    cursor: "pointer",
+                  }}
                   onClick={() => {
                     lastEvaluatedKeyRef.current = null;
                     runFusion();
@@ -737,15 +979,23 @@ export default function Multimodal() {
             ) : fusionResult ? (
               <div>
                 <div className={styles.blendResultRow}>
-                  <div className={styles.card} style={{ padding: "0.75rem 1.25rem", minWidth: "160px" }}>
+                  <div
+                    className={styles.card}
+                    style={{ padding: "0.75rem 1.25rem", minWidth: "160px" }}
+                  >
                     <p className={styles.metricLabel}>Server Fused Score</p>
                     <p
                       className={styles.metricValue}
                       data-tone={
-                        fusionResult.blend_score !== null && fusionResult.blend_score >= 0.5 ? "high" : "good"
+                        fusionResult.blend_score !== null &&
+                        fusionResult.blend_score >= 0.5
+                          ? "high"
+                          : "good"
                       }
                     >
-                      {fusionResult.blend_score !== null ? num(fusionResult.blend_score) : "Unavailable"}
+                      {fusionResult.blend_score !== null
+                        ? num(fusionResult.blend_score)
+                        : "Unavailable"}
                     </p>
                   </div>
                   <div className={styles.blendInputs}>
@@ -756,22 +1006,39 @@ export default function Multimodal() {
                       State: <strong>{fusionResult.experimental_state}</strong>
                     </span>
                     <span className={styles.blendInputChip}>
-                      Video ({fusionResult.blend_weights[1].toFixed(2)}): <strong>{num(fusionResult.video_score)}</strong>
+                      Video ({fusionResult.blend_weights[1].toFixed(2)}):{" "}
+                      <strong>{num(fusionResult.video_score)}</strong>
                     </span>
                     <span className={styles.blendInputChip}>
-                      Physiology V3 ({fusionResult.blend_weights[0].toFixed(2)}): <strong>{num(fusionResult.physio_score)}</strong>
+                      Physiology V3 ({fusionResult.blend_weights[0].toFixed(2)}
+                      ): <strong>{num(fusionResult.physio_score)}</strong>
                     </span>
                   </div>
                 </div>
 
-                <p style={{ fontSize: "0.82rem", color: "var(--ink-2)", margin: "0.75rem 0 0.25rem" }}>
-                  ℹ️ <strong>Recording scope:</strong> Video score covers the entire uploaded video duration ({fusionResult.reliable_video_windows}/{fusionResult.total_video_windows} reliable windows). Physiology score evaluates task {fusionResult.physiology_task_id} alone.
+                <p
+                  style={{
+                    fontSize: "0.82rem",
+                    color: "var(--ink-2)",
+                    margin: "0.75rem 0 0.25rem",
+                  }}
+                >
+                  ℹ️ <strong>Recording scope:</strong> Video score covers the
+                  entire uploaded video duration (
+                  {fusionResult.reliable_video_windows}/
+                  {fusionResult.total_video_windows} reliable windows).
+                  Physiology score evaluates task{" "}
+                  {fusionResult.physiology_task_id} alone.
                 </p>
 
                 <div style={{ marginTop: "0.5rem" }}>
                   <button
                     type="button"
-                    style={{ padding: "0.3rem 0.75rem", fontSize: "0.82rem", cursor: "pointer" }}
+                    style={{
+                      padding: "0.3rem 0.75rem",
+                      fontSize: "0.82rem",
+                      cursor: "pointer",
+                    }}
                     onClick={() => {
                       lastEvaluatedKeyRef.current = null;
                       runFusion();
@@ -783,13 +1050,14 @@ export default function Multimodal() {
               </div>
             ) : (
               <div className={styles.blendUnavailable}>
-                Upload both physiology baseline/task and video to compute server-side multimodal fusion.
+                Upload both physiology baseline/task and video to compute
+                server-side multimodal fusion.
               </div>
             )}
 
             <p className={styles.assessmentFootnote}>
               {fusionResult?.scientific_disclaimer ||
-                "Weighted blend (video 70% / physiology 30%) is a heuristic integration. Historical multimodal benchmarks evaluated an offline TCN-LSTM model and do not apply to this live Random Forest pipeline. Research prototype, not a clinical diagnostic system."}
+                "Weighted blend is a heuristic integration. Historical multimodal benchmarks evaluated an offline TCN-LSTM model and are not validation of this live Random Forest fusion pipeline. Research prototype, not a clinical diagnostic system."}
             </p>
           </section>
         </>
@@ -802,12 +1070,20 @@ export default function Multimodal() {
             className={styles.callout}
             style={{ border: "2px solid #fff", borderRadius: "18px", boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)", background: "var(--accent-soft)", margin: "0.5rem 0" }}
           >
-            <strong>Replay Notice:</strong> Synchronized offline benchmark predictions (10s non-overlapping windows) evaluated on UBFC-Phys.
+            <strong>Replay Notice:</strong> Synchronized offline benchmark
+            predictions (10s non-overlapping windows) evaluated on UBFC-Phys
+            with an offline TCN-LSTM model. These historical results are not
+            validation of the live Random Forest fusion pipeline.
           </div>
 
-          <section className={styles.controls} style={{ gridTemplateColumns: "1.2fr 2fr" }}>
+          <section
+            className={styles.controls}
+            style={{ gridTemplateColumns: "1.2fr 2fr" }}
+          >
             <label className={styles.field}>
-              <span className={styles.label}>Participant ({SUBJECTS.length} Aligned Cohort)</span>
+              <span className={styles.label}>
+                Participant ({SUBJECTS.length} Aligned Cohort)
+              </span>
               <select
                 className={styles.select}
                 value={replaySubject}
@@ -826,7 +1102,8 @@ export default function Multimodal() {
 
             <label className={styles.field}>
               <span className={styles.label}>
-                Synchronized Window <span className={styles.rangeVal}>{win}</span>
+                Synchronized Window{" "}
+                <span className={styles.rangeVal}>{win}</span>
               </span>
               <input
                 className={styles.range}
@@ -847,7 +1124,9 @@ export default function Multimodal() {
             </div>
             <div className={styles.card}>
               <p className={styles.metricLabel}>Video Distress Score</p>
-              <p className={styles.metricValue}>{num(row.p_video_upperface ?? row.p_video)}</p>
+              <p className={styles.metricValue}>
+                {num(row.p_video_upperface ?? row.p_video)}
+              </p>
               <p className={styles.metricNote}>Upper-Face Action Units</p>
             </div>
             <div className={styles.card}>
@@ -857,15 +1136,29 @@ export default function Multimodal() {
             </div>
             <div className={styles.card}>
               <p className={styles.metricLabel}>Ground Truth</p>
-              <p className={styles.metricValue}>{truth === 1 ? "Stress" : "Rest"}</p>
-              <p className={styles.metricNote} data-tone={row.y_true === (row.p_physio >= 0.5 ? 1 : 0) ? "good" : "high"}>
-                {row.y_true === (row.p_physio >= 0.5 ? 1 : 0) ? "✓ MATCH" : "✗ MISMATCH"}
+              <p className={styles.metricValue}>
+                {truth === 1 ? "Stress" : "Rest"}
+              </p>
+              <p
+                className={styles.metricNote}
+                data-tone={
+                  row.y_true === (row.p_physio >= 0.5 ? 1 : 0) ? "good" : "high"
+                }
+              >
+                {row.y_true === (row.p_physio >= 0.5 ? 1 : 0)
+                  ? "✓ MATCH"
+                  : "✗ MISMATCH"}
               </p>
             </div>
             <div className={styles.card}>
               <p className={styles.metricLabel}>Face Detection Quality</p>
-              <p className={styles.metricValue}>{Math.round(detection * 100)}%</p>
-              <p className={styles.metricNote} data-tone={faceOk ? "good" : "high"}>
+              <p className={styles.metricValue}>
+                {Math.round(detection * 100)}%
+              </p>
+              <p
+                className={styles.metricNote}
+                data-tone={faceOk ? "good" : "high"}
+              >
                 {faceOk ? "SATISFACTORY (≥80%)" : "DEGRADED (<80%)"}
               </p>
             </div>
@@ -873,12 +1166,20 @@ export default function Multimodal() {
 
           <DecisionPanel row={row} />
 
-          <FusionTimeline rows={rows} current={Math.min(win, rows.length - 1)} />
+          <FusionTimeline
+            rows={rows}
+            current={Math.min(win, rows.length - 1)}
+          />
 
           <section className={styles.card}>
             <h2 className={styles.sectionTitle}>
-              Late Fusion Benchmark Across {SUBJECTS.length} Participants ({TOTAL_WINDOWS} Windows)
+              Late Fusion Benchmark Across {SUBJECTS.length} Participants (
+              {TOTAL_WINDOWS} Windows)
             </h2>
+            <p className={styles.sub}>
+              Historical offline benchmark. It does not validate the live
+              Random Forest fusion pipeline.
+            </p>
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
@@ -893,7 +1194,9 @@ export default function Multimodal() {
                     <tr key={r.method}>
                       {SUMMARY_COLUMNS.map(([key]) => (
                         <td key={key}>
-                          {key === "method" || key === "n_subjects" ? r[key] : num(r[key])}
+                          {key === "method" || key === "n_subjects"
+                            ? r[key]
+                            : num(r[key])}
                         </td>
                       ))}
                     </tr>

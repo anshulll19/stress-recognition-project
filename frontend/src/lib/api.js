@@ -65,7 +65,7 @@ export async function createPhysiologySession({
     });
   } catch (networkError) {
     throw new Error(
-      `Cannot connect to physiology backend at ${API_BASE_URL}. Ensure uvicorn server is running.`
+      `Cannot connect to physiology backend at ${API_BASE_URL}. Ensure uvicorn server is running.`,
     );
   }
 
@@ -98,10 +98,12 @@ export async function uploadPhysiologyBaseline({
       {
         method: "POST",
         body: formData,
-      }
+      },
     );
   } catch (networkError) {
-    throw new Error(`Network failure uploading T1 baseline to ${API_BASE_URL}.`);
+    throw new Error(
+      `Network failure uploading T1 baseline to ${API_BASE_URL}.`,
+    );
   }
 
   if (!response.ok) {
@@ -121,7 +123,7 @@ export async function calibratePhysiologyBaseline(sessionId) {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-      }
+      },
     );
   } catch (networkError) {
     throw new Error(`Network failure during baseline calibration.`);
@@ -157,7 +159,7 @@ export async function runPhysiologyTask({
       {
         method: "POST",
         body: formData,
-      }
+      },
     );
   } catch (networkError) {
     throw new Error(`Network failure during ${taskId} task inference.`);
@@ -176,7 +178,7 @@ export async function getPhysiologySummary(sessionId) {
   let response;
   try {
     response = await fetch(
-      `${API_BASE_URL}/api/physiology/sessions/${sessionId}/summary`
+      `${API_BASE_URL}/api/physiology/sessions/${sessionId}/summary`,
     );
   } catch (networkError) {
     throw new Error(`Network failure retrieving session summary.`);
@@ -215,12 +217,18 @@ export async function analyzeVideo({
   restEndSec = null,
   restVideoFile = null,
   participantId = "runtime_user",
+  taskId = null,
 }) {
   const formData = new FormData();
   formData.append("video", videoFile);
   formData.append("participant_id", participantId);
+  if (taskId) formData.append("task_id", taskId);
 
-  if (restStartSec !== null && restStartSec !== undefined && restStartSec !== "") {
+  if (
+    restStartSec !== null &&
+    restStartSec !== undefined &&
+    restStartSec !== ""
+  ) {
     formData.append("rest_start_s", String(restStartSec));
   }
 
@@ -240,7 +248,7 @@ export async function analyzeVideo({
     });
   } catch (networkError) {
     throw new Error(
-      `Cannot connect to backend server at ${API_BASE_URL}. Ensure uvicorn server is running.`
+      `Cannot connect to backend server at ${API_BASE_URL}. Ensure uvicorn server is running.`,
     );
   }
 
@@ -274,7 +282,7 @@ export async function analyzeMultimodal({
     });
   } catch (networkError) {
     throw new Error(
-      `Cannot connect to fusion backend at ${API_BASE_URL}. Ensure uvicorn server is running.`
+      `Cannot connect to fusion backend at ${API_BASE_URL}. Ensure uvicorn server is running.`,
     );
   }
 
@@ -284,4 +292,3 @@ export async function analyzeMultimodal({
 
   return await response.json();
 }
-
