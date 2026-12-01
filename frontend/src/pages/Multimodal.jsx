@@ -873,12 +873,13 @@ export default function Multimodal() {
               <div
                 className={styles.agreementBox}
                 data-tone={agreementSummary.tone}
+                style={{ borderRadius: "14px" }}
               >
                 <p className={styles.agreementText}>{agreementSummary.text}</p>
               </div>
 
               {allWarnings.length > 0 && (
-                <div className={styles.warningList}>
+                <div className={styles.warningList} style={{ borderRadius: "14px" }}>
                   <div className={styles.warningHeader}>
                     <AlertCircle size={16} />
                     <span>API Diagnostics & Warnings:</span>
@@ -967,6 +968,7 @@ export default function Multimodal() {
                     marginTop: "0.5rem",
                     padding: "0.3rem 0.7rem",
                     cursor: "pointer",
+                    borderRadius: "10px",
                   }}
                   onClick={() => {
                     lastEvaluatedKeyRef.current = null;
@@ -1038,6 +1040,7 @@ export default function Multimodal() {
                       padding: "0.3rem 0.75rem",
                       fontSize: "0.82rem",
                       cursor: "pointer",
+                      borderRadius: "10px",
                     }}
                     onClick={() => {
                       lastEvaluatedKeyRef.current = null;
