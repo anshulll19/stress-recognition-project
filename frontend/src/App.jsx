@@ -8,7 +8,6 @@ const PAGES = {
   "/physiological": lazy(() => import("./pages/Physiological")),
   "/video": lazy(() => import("./pages/VideoAnalysis")),
   "/multimodal": lazy(() => import("./pages/Multimodal")),
-  "/trends": lazy(() => import("./pages/Trends")),
 };
 
 // Fallback for any tab that has no page yet.
