@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Activity, AlertCircle, FileVideo, Layers, Upload } from "lucide-react";
+import { Activity, AlertCircle, FileVideo, Columns2, Upload } from "lucide-react";
 import DecisionPanel from "../components/DecisionPanel";
 import FusionTimeline from "../components/FusionTimeline";
 import data from "../content/fusion/aligned.json";
@@ -357,9 +357,9 @@ export default function Multimodal() {
           <div
             className={styles.callout}
             style={{
-              borderLeft: "4px solid var(--warn)",
-              background: "#fff8e6",
-              color: "#7c4a03",
+              border: "1.5px solid #9cc4bd", borderRadius: "16px",
+              background: "#C8DFDB",
+              color: "#1f4d47",
               fontWeight: 600,
             }}
           >
@@ -369,7 +369,7 @@ export default function Multimodal() {
           {/* Mandatory Research Scope Disclaimer (Amendment 6) */}
           <div
             className={styles.callout}
-            style={{ borderLeft: "4px solid var(--accent-deep)", background: "var(--accent-soft)" }}
+            style={{ border: "2px solid #fff", borderRadius: "18px", boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)", background: "var(--accent-soft)" }}
           >
             <strong>Multimodal Research Scope:</strong> Fusion is future research work; no
             significant improvement was detected over upper-face video alone (fixed blend p = 0.625,
@@ -800,7 +800,7 @@ export default function Multimodal() {
         <>
           <div
             className={styles.callout}
-            style={{ borderLeft: "4px solid var(--accent-deep)", background: "var(--accent-soft)", margin: "0.5rem 0" }}
+            style={{ border: "2px solid #fff", borderRadius: "18px", boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)", background: "var(--accent-soft)", margin: "0.5rem 0" }}
           >
             <strong>Replay Notice:</strong> Synchronized offline benchmark predictions (10s non-overlapping windows) evaluated on UBFC-Phys.
           </div>

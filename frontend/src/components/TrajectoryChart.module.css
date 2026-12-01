@@ -29,3 +29,15 @@
   margin-right: 0.35rem;
   border-radius: 50%;
 }
+.chart { background: var(--chart-bg) !important; border: var(--chart-border); border-radius: var(--radius-md); }
+
+.wrap { background: transparent !important; box-shadow: none !important; }
+
+/* dark legend text */
+.tasks, .tasks li { color: #3f4f7a !important; }
+
+/* chart top space */
+.chart {
+  padding-top: 20px !important;
+  box-sizing: border-box;
+}

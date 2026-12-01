@@ -14,22 +14,7 @@ export default function Layout() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.brand}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.logo}>
-            <path
-              d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </svg>
-          <div className={styles.brandText}>
-            <span>StressSense</span>
-            <small className={styles.tagline}>Multimodal &amp; Stress Monitoring</small>
-          </div>
-        </div>
+      <aside className={styles.sidebar}>
 
         <nav className={styles.nav} aria-label="Dashboard sections">
           {TABS.map(({ to, label, icon: Icon, end }) => (
@@ -37,29 +22,33 @@ export default function Layout() {
               key={to}
               to={to}
               end={end}
+              title={label}
+              aria-label={label}
               className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`}
             >
-              <Icon size={16} aria-hidden="true" />
-              <span>{label}</span>
+              <Icon size={20} aria-hidden="true" />
             </NavLink>
           ))}
         </nav>
+      </aside>
 
-        {/* Always visible, and it must match the data on screen: replay of stored
-            benchmark results, or a recording analysed by the physiology API. */}
-        <div className={styles.status} data-source={source} role="status">
-          <span className={styles.statusDot} aria-hidden="true" />
-          {SOURCES[source]}
-        </div>
-      </header>
+      <div className={styles.content}>
+        <header className={styles.header}>
+          <div className={styles.brandText}>
+            <span className={styles.brandName}>StressSense</span>
+            <small className={styles.tagline}>Multimodal &amp; Stress Monitoring</small>
+          </div>
 
-      <main>
-        <Outlet context={{ setSource }} />
-      </main>
+        </header>
 
-      <footer className={styles.footer}>
-        <p>Research prototype, not a clinical diagnostic system.</p>
-      </footer>
+        <main>
+          <Outlet context={{ setSource }} />
+        </main>
+
+        <footer className={styles.footer}>
+          <p>Research prototype, not a clinical diagnostic system.</p>
+        </footer>
+      </div>
     </div>
   );
 }

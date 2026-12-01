@@ -1,32 +1,35 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap");
 
 :root {
-  /* Serenova palette */
-  --bg: #f6f6fa;
+  /* Health dashboard palette */
+  --bg: #dbe8fb;
   --surface: #ffffff;
-  --ink: #14141a;
-  --ink-2: #6b6b7b;
-  --line: #e9e9f1;
-  --lav-200: #d8d2ec;
-  --lav-300: #b8aed8;
-  --lav-500: #9e94c4;
-  --accent: #a78bfa;
-  --accent-deep: #6d57d8;
-  --accent-soft: #efecfa;
+  --ink: #0f1b3d;
+  --ink-2: #5f6f94;
+  --line: #e3eaf6;
+  --lav-200: #c9dafa;
+  --lav-300: #a9c3f5;
+  --lav-500: #7ea3ee;
+  --accent: #2f6fe4;
+  --accent-deep: #123a8f;
+  --accent-soft: #e3edff;
+  --highlight: #f6ee5a;
 
   /* status colors */
   --good: #1fae5b;
   --good-bg: #e3f7ec;
   --warn: #c98206;
-  --warn-bg: #fdf1d9;
+  --warn-bg: #C8DFDB;
   --high: #d63b3b;
   --high-bg: #fde6e6;
 
   /* shape and spacing */
-  --radius-lg: 0;
-  --radius-md: 0;
+  --radius-lg: 20px;
+  --radius-md: 14px;
   --radius-pill: 999px;
-  --shadow: 0 1px 2px rgba(20, 20, 40, 0.04), 0 10px 28px rgba(80, 70, 140, 0.07);
+  --shadow:
+    0 1px 2px rgba(20, 20, 40, 0.04), 0 10px 28px rgba(80, 70, 140, 0.07);
   --gap: clamp(0.75rem, 1.6vw, 1.5rem);
   --pad: clamp(1rem, 3.5vw, 3rem);
   --max-width: 120rem;
@@ -51,9 +54,7 @@ body {
   margin: 0;
   font-family: var(--font);
   color: var(--ink);
-  background-color: var(--bg);
-  background-image: radial-gradient(#dcdce6 1px, transparent 1px);
-  background-size: 22px 22px;
+  background: #3f7de9;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -82,3 +83,229 @@ input {
     transition: none !important;
   }
 }
+body { font-family: "Plus Jakarta Sans", sans-serif; }
+
+/* site-wide glass boxes */
+body [class*="_card_"],
+body [class*="_stat_"],
+body [class*="_uploadSection_"],
+body [class*="_diagPanel_"],
+body [class*="_chartBox_"] {
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 2px solid rgba(255, 255, 255, 1) !important;
+  border-radius: 22px !important;
+  backdrop-filter: blur(6px) saturate(140%);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.35), 0 10px 24px rgba(18, 58, 143, 0.16) !important;
+}
+/* shadow only, keeps each box's own colour */
+body [class*="_panel_"],
+body [class*="_callout_"],
+body [class*="_caveat_"],
+body [class*="_warningBanner_"],
+body [class*="_reqBanner_"],
+body [class*="_prototypeNote_"],
+body [class*="_dropBox_"] {
+  box-shadow: 0 10px 24px rgba(18, 58, 143, 0.16) !important;
+}
+
+/* status pill borders */
+body [class*="_pill_"],
+body [class*="_badge_"] {
+  border: 1.5px solid currentColor !important;
+}
+body [class*="_pill_"][data-tone="warn"],
+body [class*="_badge_"][data-tone="warn"] {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1.5px solid #e08a00 !important;
+  color: #c97a00 !important;
+}
+
+/* equal pills and orange tone */
+body [class*="_pill_"],
+body [class*="_badge_"] {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 118px;
+  height: 30px;
+  padding: 0 14px !important;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+body [class*="_pill_"][data-tone="warn"],
+body [class*="_pill_"][data-tone="amber"],
+body [class*="_pill_"][data-tone="orange"],
+body [class*="_pill_"][data-status="warn"],
+body [class*="_pill_"][class*="_warn_"],
+body [class*="_pill_"][class*="_amber_"],
+body [class*="_pill_"][class*="_dev"],
+body [class*="_pill_"][class*="_confound"],
+body [class*="_badge_"][data-tone="warn"],
+body [class*="_badge_"][class*="_warn_"] {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1.5px solid #e08a00 !important;
+  color: #c97a00 !important;
+}
+
+/* border for trends boxes */
+body details {
+  border: 2px solid rgba(255, 255, 255, 1) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 24px rgba(18, 58, 143, 0.16) !important;
+}
+
+
+
+/* multimodal box style */
+body [class*="_callout_"]:not([style]) {
+  background: rgba(228, 236, 255, 0.85) !important;
+  border: 2px solid #fff !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 24px rgba(18, 58, 143, 0.16) !important;
+}
+body [class*="_blendCard_"],
+body [class*="_assessmentPanel_"] {
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 2px solid #fff !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 24px rgba(18, 58, 143, 0.16) !important;
+}
+body [class*="_pairingCheckboxRow_"],
+body [class*="_blendUnavailable_"] {
+  border: 1.5px solid #fff !important;
+  border-radius: 14px !important;
+}
+body [class*="_dropArea_"] {
+  border: 1.5px dashed #9db8f2 !important;
+  border-radius: 14px !important;
+}
+body [class*="_btnAction_"] {
+  border-radius: 12px !important;
+}
+
+/* soft inputs */
+body input[type="text"], body input[type="number"], body select {
+  border: 1.5px solid #cfdcf7 !important;
+  border-radius: 12px !important;
+}
+
+/* soft dropdown lists */
+body select, body select::picker(select) { appearance: base-select; }
+body select::picker(select) {
+  border: 1.5px solid #cfdcf7;
+  border-radius: 14px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 10px 24px rgba(18, 58, 143, 0.16);
+}
+body select option { border-radius: 8px; padding: 8px 12px; }
+body select option:hover, body select option:checked { background: #e4ecff; color: #123a8f; }
+body select:focus { outline: none; border-color: #9db8f2 !important; }
+
+
+/* soft video boxes */
+body [class*="_dropZone_"] {
+  border: 1.5px dashed #b9cdf5 !important;
+  border-radius: 14px !important;
+}
+body [class*="_dropZone_"]:hover,
+body [class*="_dropZone_"]:focus-within {
+  border: 1.5px dashed #8fb0f0 !important;
+  background: rgba(228, 236, 255, 0.7) !important;
+}
+body [class*="_btnPrimary_"], body [class*="_btnSecondary_"] {
+  border-radius: 12px !important;
+}
+
+/* soft upload boxes */
+body [class*="_dropBox_"] {
+  border: 1.5px dashed #b9cdf5 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+body [class*="_dropBox_"]:hover,
+body [class*="_dropBox_"]:focus-within {
+  border: 1.5px dashed #8fb0f0 !important;
+  background: rgba(228, 236, 255, 0.7) !important;
+}
+body [class*="_uploadSection_"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+:root { --chart-bg: rgba(255, 255, 255, 0.78); --chart-border: 1px solid rgba(255, 255, 255, 0.95); }
+
+
+/* mouse effects */
+body a:has(> svg) { transition: transform 0.25s ease, background 0.25s ease; }
+
+
+
+/* proper tables */
+body table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1.5px solid rgba(157, 184, 242, 0.7);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.5);
+}
+body th {
+  background: rgba(200, 220, 255, 0.75);
+  color: #123a8f;
+  font-weight: 600;
+  padding: 12px 14px;
+  border-bottom: 1.5px solid rgba(157, 184, 242, 0.8);
+  border-right: 1px solid rgba(157, 184, 242, 0.35);
+}
+body td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(157, 184, 242, 0.35);
+  border-right: 1px solid rgba(157, 184, 242, 0.25);
+}
+body th:last-child, body td:last-child { border-right: none; }
+body tbody tr:last-child td { border-bottom: none; }
+body tbody tr:nth-child(even) td { background: rgba(228, 236, 255, 0.5); }
+body tbody tr:hover td { background: rgba(200, 220, 255, 0.65); }
+body td:first-child { font-weight: 500; color: #0f1b4d; }
+
+/* brighter tables */
+body table {
+  background: rgba(255, 255, 255, 0.82);
+  border: 2px solid rgba(110, 150, 230, 0.85);
+  box-shadow: 0 8px 20px rgba(18, 58, 143, 0.12);
+}
+body th {
+  background: rgba(150, 185, 250, 0.85);
+  color: #0c2a73;
+  border-bottom: 2px solid rgba(110, 150, 230, 0.9);
+  border-right: 1px solid rgba(110, 150, 230, 0.5);
+}
+body td {
+  border-bottom: 1px solid rgba(110, 150, 230, 0.45);
+  border-right: 1px solid rgba(110, 150, 230, 0.35);
+  color: #0f1b4d;
+}
+body tbody tr:nth-child(even) td { background: rgba(214, 228, 255, 0.9); }
+body tbody tr:hover td { background: rgba(170, 200, 250, 0.95); }
+
+/* row lift hover */
+body tbody tr {
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+body tbody tr:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(18, 58, 143, 0.22);
+  z-index: 2;
+}
+body tbody tr:hover td {
+  background: #ffffff;
+}
+
+/* hide dropdown scrollbar */
+body select::picker(select) { scrollbar-width: none; }

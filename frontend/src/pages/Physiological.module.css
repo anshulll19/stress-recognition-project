@@ -280,10 +280,10 @@
 
 .warningBanner {
   padding: 0.85rem 1.1rem;
-  background: #fff8e6;
+  background: #C8DFDB;
   border-left: 4px solid var(--warn);
   font-size: 0.85rem;
-  color: #7c4a03;
+  color: #1f4d47;
   line-height: 1.5;
 }
 
@@ -431,3 +431,68 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* glass warning banner */
+.warningBanner {
+  background: #C8DFDB !important;
+  border: 1.5px solid #9cc4bd !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 1rem 1.5rem;
+  color: #1f4d47;
+}
+/* protocol banner */
+.reqBanner {
+  background: #e4ecff !important;
+  border: 1.5px solid #9db8f2 !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 1rem 1.5rem;
+  color: #123a8f;
+}
+
+/* soft borders */
+.card, .uploadSection {
+  border-radius: 18px !important;
+}
+.field input, .field select, .select {
+  border-radius: 12px !important;
+  border: 1px solid #d6e0f5 !important;
+}
+.dropBox {
+  border-radius: 14px !important;
+  border: 1.5px dashed #b9cdf5 !important;
+}
+.btnPrimary, .btnSecondary, .btnSuccess {
+  border-radius: 12px !important;
+}
+
+/* brighter buttons */
+.btnPrimary:disabled, .btnPrimary[disabled] {
+  background: #5b8def !important;
+  opacity: 0.9 !important;
+}
+.btnSuccess:disabled, .btnSuccess[disabled] {
+  background: #4fcf8a !important;
+  opacity: 0.9 !important;
+}
+/* glass restyle */
+.card { background: rgba(255, 255, 255, 0.45) !important; border: 1.5px solid rgba(255, 255, 255, 0.9); border-radius: var(--radius-lg); box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.35), 0 8px 20px rgba(18, 58, 143, 0.1); backdrop-filter: blur(10px); }
+.dropBox { border: 1.5px dashed var(--accent); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.4); }
+.btnPrimary, .btnSuccess { background: var(--accent-deep) !important; color: #fff !important; border: 0; border-radius: var(--radius-pill); }
+.btnSecondary { background: rgba(255, 255, 255, 0.7); border: 1.5px solid #fff; border-radius: var(--radius-pill); }
+.toggleBtn { border-radius: var(--radius-pill); }
+.toggleBtnActive { background: var(--accent-deep) !important; color: #fff !important; }
+.badge { background: #fff; border-radius: var(--radius-pill); }
+.select { border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.9); }
+.diagPanel, .warningBanner, .reqBanner, .errBox, .notice { border-radius: var(--radius-md); }
+.cohort { padding: 1rem 1.25rem; background: rgba(255, 255, 255, 0.45); border: 1.5px solid rgba(255, 255, 255, 0.9); border-radius: var(--radius-lg); backdrop-filter: blur(10px); }
+.range { accent-color: var(--accent-deep); }
+.controls { grid-template-columns: 1fr 1fr; }
+.controls > .field:nth-child(3) { grid-column: 1 / -1; }
+.body { grid-template-columns: 1fr; }
+.side { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: stretch; }
+
+.chartBox { background: var(--chart-bg) !important; border: var(--chart-border); border-radius: var(--radius-md); }
