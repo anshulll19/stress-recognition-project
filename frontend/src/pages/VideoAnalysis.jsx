@@ -282,13 +282,6 @@ export default function VideoAnalysis() {
 
       {viewMode === "live" ? (
         <>
-          <div className={styles.callout}>
-            <strong>Multimodal Fusion Scope Notice:</strong> Fusion is future research
-            work; no significant improvement was detected over upper-face video alone
-            (fixed blend p = 0.625, nested stacking p = 0.701, N = 18). Modality
-            streams are evaluated independently.
-          </div>
-
           <div className={styles.prototypeNote}>
             <strong>Safety &amp; Compliance Notice:</strong> Research prototype, not
             a clinical diagnostic system. All scores reflect statistical upper-face
