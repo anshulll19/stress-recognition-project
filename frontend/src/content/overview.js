@@ -26,7 +26,7 @@ export const OVERVIEW = {
     },
     {
       label: "Benchmark Cohorts",
-      value: "71 Subjects",
+      value: "56 Subjects",
       note: "56 UBFC-Phys + 15 WESAD",
     },
   ],
