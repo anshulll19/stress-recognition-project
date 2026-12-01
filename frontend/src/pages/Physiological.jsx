@@ -482,14 +482,6 @@ export default function Physiological() {
                 </div>
 
                 <div className={styles.card}>
-                  <p className={styles.metricLabel}>Reactivity Profile</p>
-                  <p className={styles.metricValue}>Reactivity: not computed</p>
-                  <p className={styles.metricNote}>
-                    Uncalibrated scores preclude probability delta
-                  </p>
-                </div>
-
-                <div className={styles.card}>
                   <p className={styles.metricLabel}>Accepted Protocol Windows</p>
                   <p className={styles.metricValue}>
                     {taskResult.summary?.reliable_windows} / {taskResult.summary?.total_windows}
