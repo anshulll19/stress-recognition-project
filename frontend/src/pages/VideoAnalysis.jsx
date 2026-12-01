@@ -450,30 +450,7 @@ export default function VideoAnalysis() {
                   </p>
                 </div>
 
-                <div className={styles.card}>
-                  <p className={styles.metricLabel}>Baseline Comparison</p>
-                  <p className={styles.metricValue}>
-                    {num(sessionSummary.baseline_mean_distress_score)}
-                  </p>
-                  <p className={styles.metricNote}>
-                    {Number(sessionSummary.baseline_windows_count ?? 0) > 0
-                      ? `${fixed(sessionSummary.baseline_windows_count, 0)} baseline windows tagged`
-                      : "No baseline segment specified"}
-                  </p>
-                </div>
 
-                <div className={styles.card}>
-                  <p className={styles.metricLabel}>Video Diagnostics</p>
-                  <p
-                    className={styles.metricValue}
-                    style={{ fontSize: "1.2rem", fontWeight: 600 }}
-                  >
-                    {fixed(result.total_frames, 0)} frames @ {fixed(result.fps, 1)} FPS
-                  </p>
-                  <p className={styles.metricNote}>
-                    Duration: {fixed(result.duration_sec, 1)}s (10s window stride)
-                  </p>
-                </div>
               </section>
 
               {Array.isArray(result.warnings) && result.warnings.length > 0 && (
