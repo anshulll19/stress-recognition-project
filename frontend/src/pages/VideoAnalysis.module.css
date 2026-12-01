@@ -169,10 +169,11 @@
 
 .errorBanner {
   padding: 1rem;
-  background: var(--high-bg);
+  background: color-mix(in srgb, var(--high) 10%, transparent);
   color: var(--high);
   font-size: 0.9rem;
-  border-left: 4px solid var(--high);
+  border: 1px solid color-mix(in srgb, var(--high) 30%, transparent);
+  border-radius: 14px;
   margin-top: 1rem;
 }
 
