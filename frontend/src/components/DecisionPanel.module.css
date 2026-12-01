@@ -148,3 +148,41 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* glass decision panel */
+.panel {
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 2px solid #fff !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 24px rgba(18, 58, 143, 0.16) !important;
+  backdrop-filter: blur(6px) saturate(140%);
+}
+.branch {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1.5px solid #fff !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 16px rgba(18, 58, 143, 0.1) !important;
+}
+.replay, .warn, .banner {
+  border: 1.5px solid rgba(214, 59, 59, 0.4) !important;
+  border-radius: 14px !important;
+}
+.track { border-radius: 999px !important; overflow: hidden; }
+.fill { border-radius: 999px !important; }
+.ok {
+  border: 1.5px solid rgba(31, 174, 91, 0.4) !important;
+  border-radius: 12px !important;
+}
+.bad {
+  border: 1.5px solid rgba(224, 138, 0, 0.45) !important;
+  border-radius: 12px !important;
+}
+
+/* decision orange boxes */
+.bad, .warn, .banner {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border: 1.5px solid #e08a00 !important;
+  color: #b86e00 !important;
+}
+.verdict { margin-bottom: 0.4rem !important; }
+.warn, .banner { margin-top: 0.4rem !important; }

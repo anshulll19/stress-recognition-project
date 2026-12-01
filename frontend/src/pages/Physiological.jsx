@@ -318,7 +318,7 @@ export default function Physiological() {
 
                 <div className={styles.uploadSection}>
                   <label className={styles.dropBox}>
-                    <Upload size={22} color="#6d57d8" />
+                    <Upload size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>T1 BVP File (.csv)</span>
                     <span className={styles.dropSub}>
                       {t1BvpFile ? t1BvpFile.name : "Choose BVP (64 Hz, ≥180s)"}
@@ -333,7 +333,7 @@ export default function Physiological() {
                   </label>
 
                   <label className={styles.dropBox}>
-                    <Upload size={22} color="#6d57d8" />
+                    <Upload size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>T1 EDA File (.csv)</span>
                     <span className={styles.dropSub}>
                       {t1EdaFile ? t1EdaFile.name : "Choose EDA (4 Hz, ≥180s)"}
@@ -409,7 +409,7 @@ export default function Physiological() {
 
                 <div className={styles.uploadSection}>
                   <label className={styles.dropBox}>
-                    <FileText size={22} color="#0e9f8e" />
+                    <FileText size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>{activeTaskId} BVP File (.csv)</span>
                     <span className={styles.dropSub}>
                       {taskBvpFile ? taskBvpFile.name : "Choose BVP (64 Hz, ≥40s)"}
@@ -423,7 +423,7 @@ export default function Physiological() {
                   </label>
 
                   <label className={styles.dropBox}>
-                    <FileText size={22} color="#0e9f8e" />
+                    <FileText size={22} color="#2f6fe4" />
                     <span className={styles.dropTitle}>{activeTaskId} EDA File (.csv)</span>
                     <span className={styles.dropSub}>
                       {taskEdaFile ? taskEdaFile.name : "Choose EDA (4 Hz, ≥40s)"}
@@ -605,20 +605,14 @@ export default function Physiological() {
            REPLAY MODE (Historical LSTM Benchmark)
            ========================================== */
         <>
-          <fieldset className={styles.cohort}>
-            <legend>Physiological Dataset / Hardware Cohort (Replay)</legend>
-            {DATASETS.map((d) => (
-              <label key={d.id} className={styles.radio}>
-                <input
-                  type="radio"
-                  name="dataset"
-                  checked={dataset === d.id}
-                  onChange={() => setDataset(d.id)}
-                />
-                {d.label}
-              </label>
-            ))}
-          </fieldset>
+          <label className={styles.field}>
+            <span className={styles.label}>Physiological Dataset / Hardware Cohort (Replay)</span>
+            <select className={styles.select} value={dataset} onChange={(e) => setDataset(e.target.value)}>
+              {DATASETS.map((d) => (
+                <option key={d.id} value={d.id}>{d.label}</option>
+              ))}
+            </select>
+          </label>
 
           {dataset !== "ubfc" ? (
             <OtherCohort dataset={dataset} />
