@@ -6,7 +6,6 @@ export const OVERVIEW = {
   highlights: [
     { value: "98.2%", label: "UBFC Rest-Calib RF · balanced accuracy" },
     { value: "0.968", label: "Upper-Face RF (19f) · AUROC" },
-    { value: "71", label: "Benchmark subjects" },
   ],
 
   engines: [
