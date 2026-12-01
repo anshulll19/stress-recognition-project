@@ -531,14 +531,6 @@ export default function Physiological() {
                         y={modelVersion === "v3" ? 0.5 : 0.0}
                         stroke="#d63b3b"
                         strokeDasharray="4 4"
-                        label={{
-                          value:
-                            modelVersion === "v3"
-                              ? "Distress Threshold (0.50)"
-                              : "SVM Margin Boundary (0.00)",
-                          fill: "#d63b3b",
-                          position: "top",
-                        }}
                       />
                       <Bar dataKey="score" isAnimationActive={false}>
                         {liveChartData.map((entry, idx) => (
