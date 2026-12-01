@@ -144,7 +144,9 @@
 
 .noteWarn {
   color: var(--warn);
-  background: var(--warn-bg);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  border-radius: 14px;
 }
 
 .noteInfo {
