@@ -21,6 +21,11 @@ export const OVERVIEW = {
       note: "19-Feature Clean Upper-Face Model",
     },
     {
+      label: "Decision Engine",
+      value: "Physio-First",
+      note: "70:30 Dynamic Quality Gating",
+    },
+    {
       label: "Benchmark Cohorts",
       value: "71 Subjects",
       note: "56 UBFC-Phys + 15 WESAD",
