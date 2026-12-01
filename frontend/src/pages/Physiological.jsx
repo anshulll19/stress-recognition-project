@@ -254,12 +254,6 @@ export default function Physiological() {
 
       {activeTab === "live" ? (
         <>
-          {/* Generalization Caveat */}
-          <div className={styles.warningBanner}>
-            <strong>Generalization Notice:</strong> Demo participants may be part of the training
-            data. Results are not evidence of generalization.
-          </div>
-
           {/* Protocol Requirements Banner */}
           <div className={styles.reqBanner}>
             <strong>Protocol Requirements:</strong> BVP 64 Hz, EDA 4 Hz, T1 Baseline ≥ 180 s (31
