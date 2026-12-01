@@ -39,8 +39,14 @@ const TASKS = {
 };
 
 const DATASETS = [
-  { id: "ubfc", label: "UBFC-Phys (BVP + EDA · 56 Participants · 30 s windows, 5 s stride)" },
-  { id: "wesad", label: "WESAD (Wrist BVP · Empatica E4 · 15 Subjects · 60 s Windows)" },
+  {
+    id: "ubfc",
+    label: "UBFC-Phys (BVP + EDA · 56 Participants · 30 s windows, 5 s stride)",
+  },
+  {
+    id: "wesad",
+    label: "WESAD (Wrist BVP · Empatica E4 · 15 Subjects · 60 s Windows)",
+  },
 ];
 
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
@@ -56,7 +62,11 @@ function BarRow({ label, value, tone }) {
         <strong>{pct(value)}</strong>
       </div>
       <div className={styles.track}>
-        <div className={styles.fill} data-tone={tone} style={{ width: `${value * 100}%` }} />
+        <div
+          className={styles.fill}
+          data-tone={tone}
+          style={{ width: `${value * 100}%` }}
+        />
       </div>
     </div>
   );
@@ -69,7 +79,9 @@ export default function Physiological() {
   // ==========================================
   // LIVE INFERENCE STATE
   // ==========================================
-  const [participantId, setParticipantId] = useState("s10");
+  const [participantId, setParticipantId] = useState(
+    () => localStorage.getItem("participantId") || "",
+  );
   const [modelVersion, setModelVersion] = useState("v3"); // "v3" | "v5"
 
   // Files
@@ -92,13 +104,16 @@ export default function Physiological() {
   // REPLAY STATE (Legacy LSTM)
   // ==========================================
   const [dataset, setDataset] = useState("ubfc");
-  const [replayParticipant, setReplayParticipant] = useState(index.participants[0]);
+  const [replayParticipant, setReplayParticipant] = useState(
+    index.participants[0],
+  );
   const [replayModel, setReplayModel] = useState(
-    index.models.includes("LSTM") ? "LSTM" : index.models[0]
+    index.models.includes("LSTM") ? "LSTM" : index.models[0],
   );
   const [win, setWin] = useState(0);
   const [loaded, setLoaded] = useState({ participant: null, data: null });
-  const replayData = loaded.participant === replayParticipant ? loaded.data : null;
+  const replayData =
+    loaded.participant === replayParticipant ? loaded.data : null;
 
   useEffect(() => {
     let alive = true;
@@ -112,8 +127,14 @@ export default function Physiological() {
 
   const replayTotal = replayData ? replayData.windows.length : 0;
   const rw = replayData ? replayData.windows[win] : null;
-  const rBvpData = useMemo(() => (rw ? rw.bvp.map((v, i) => ({ t: i / 32, v })) : []), [rw]);
-  const rEdaData = useMemo(() => (rw ? rw.eda.map((v, i) => ({ t: i / 4, v })) : []), [rw]);
+  const rBvpData = useMemo(
+    () => (rw ? rw.bvp.map((v, i) => ({ t: i / 32, v })) : []),
+    [rw],
+  );
+  const rEdaData = useMemo(
+    () => (rw ? rw.eda.map((v, i) => ({ t: i / 4, v })) : []),
+    [rw],
+  );
   const rPred = rw ? rw.pred[replayModel] : null;
   const rStress = rPred ? rPred.p : null;
   const rMatch = rPred && rw ? rPred.c === rw.label : null;
@@ -128,7 +149,9 @@ export default function Physiological() {
   const handleUploadBaseline = async (e) => {
     e.preventDefault();
     if (!t1BvpFile || !t1EdaFile) {
-      setError("Please select both BVP and EDA CSV files for Task 1 (Rest Baseline).");
+      setError(
+        "Please select both BVP and EDA CSV files for Task 1 (Rest Baseline).",
+      );
       return;
     }
     setLoading(true);
@@ -159,10 +182,39 @@ export default function Physiological() {
     }
   };
 
+  const handleModelChange = async (next) => {
+    setModelVersion(next);
+    if (!session) return;
+    setLoading(true);
+    setError(null);
+    setTaskResult(null);
+    setSummaryData(null);
+    try {
+      const s = await createPhysiologySession({
+        participantId: participantId.trim() || "runtime_user",
+        modelVersion: next,
+        notes: `Live run with ${next.toUpperCase()}`,
+      });
+      setSession(s);
+      await uploadPhysiologyBaseline({
+        sessionId: s.session_id,
+        bvpFile: t1BvpFile,
+        edaFile: t1EdaFile,
+      });
+      setCalibrationData(await calibratePhysiologyBaseline(s.session_id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleRunTask = async (e) => {
     e.preventDefault();
     if (!session || !session.session_id) {
-      setError("No active session found. Please upload and calibrate T1 baseline first.");
+      setError(
+        "No active session found. Please upload and calibrate T1 baseline first.",
+      );
       return;
     }
     if (!taskBvpFile || !taskEdaFile) {
@@ -231,13 +283,18 @@ export default function Physiological() {
     <div className={styles.page}>
       <header className={styles.head}>
         <div>
-          <h1 className={styles.title}>Physiological Signal Monitoring &amp; Inference</h1>
+          <h1 className={styles.title}>
+            Physiological Signal Monitoring &amp; Inference
+          </h1>
           <p className={styles.sub}>
-            Cardiovascular BVP (64 Hz) and Autonomic EDA (4 Hz) signal processing and stress recognition
+            Cardiovascular BVP (64 Hz) and Autonomic EDA (4 Hz) signal
+            processing and stress recognition
           </p>
         </div>
         <span className={styles.badge}>
-          {activeTab === "live" ? "Live Pipeline Active" : "Replay (historical LSTM results)"}
+          {activeTab === "live"
+            ? "Live Pipeline Active"
+            : "Replay (historical LSTM results)"}
         </span>
       </header>
 
@@ -256,8 +313,9 @@ export default function Physiological() {
         <>
           {/* Protocol Requirements Banner */}
           <div className={styles.reqBanner}>
-            <strong>Protocol Requirements:</strong> BVP 64 Hz, EDA 4 Hz, T1 Baseline ≥ 180 s (31
-            overlapping windows), Tasks ≥ 40 s (≥ 3 windows), 30 s windows, 5 s stride, CSV format.
+            <strong>Protocol Requirements:</strong> BVP 64 Hz, EDA 4 Hz, T1
+            Baseline ≥ 180 s (31 overlapping windows), Tasks ≥ 40 s (≥ 3
+            windows), 30 s windows, 5 s stride, CSV format.
           </div>
 
           {error && (
@@ -267,38 +325,54 @@ export default function Physiological() {
           )}
 
           {/* Live Ingestion Steps */}
-          <div className={styles.controls} style={{ gridTemplateColumns: "1fr 1fr" }}>
+          <div
+            className={styles.controls}
+            style={{ gridTemplateColumns: "1fr 1fr" }}
+          >
             {/* Step 1: Session & Baseline Configuration */}
             <section className={styles.card}>
               <h2 className={styles.sectionTitle}>
                 Step 1: Session &amp; T1 Baseline Calibration (≥180s)
               </h2>
               <p className={styles.sub}>
-                Select deployed physiological model and upload T1 baseline recordings.
+                Select deployed physiological model and upload T1 baseline
+                recordings.
               </p>
 
-              <div style={{ display: "grid", gap: "0.75rem", marginTop: "1rem" }}>
+              <div
+                style={{ display: "grid", gap: "0.75rem", marginTop: "1rem" }}
+              >
                 <label className={styles.field}>
                   <span className={styles.label}>Participant Identifier</span>
                   <input
                     className={styles.select}
                     type="text"
                     value={participantId}
-                    onChange={(e) => setParticipantId(e.target.value)}
+                    placeholder="e.g. s1"
+                    onChange={(e) => {
+                      setParticipantId(e.target.value);
+                      localStorage.setItem("participantId", e.target.value);
+                    }}
                     disabled={!!session}
                   />
                 </label>
 
                 <label className={styles.field}>
-                  <span className={styles.label}>Deployed Physiological Model</span>
+                  <span className={styles.label}>
+                    Deployed Physiological Model
+                  </span>
                   <select
                     className={styles.select}
                     value={modelVersion}
-                    onChange={(e) => setModelVersion(e.target.value)}
-                    disabled={!!session}
+                    onChange={(e) => handleModelChange(e.target.value)}
+                    disabled={loading}
                   >
-                    <option value="v3">V3 — Random Forest (BVP + EDA · 22 Features)</option>
-                    <option value="v5">V5 — Linear SVM (EDA-only · 19 Features)</option>
+                    <option value="v3">
+                      V3 — Random Forest (BVP + EDA · 22 Features)
+                    </option>
+                    <option value="v5">
+                      V5 — Linear SVM (EDA-only · 19 Features)
+                    </option>
                   </select>
                 </label>
 
@@ -312,7 +386,9 @@ export default function Physiological() {
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setT1BvpFile(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setT1BvpFile(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                       disabled={!!session}
                     />
@@ -327,31 +403,50 @@ export default function Physiological() {
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setT1EdaFile(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setT1EdaFile(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                       disabled={!!session}
                     />
                   </label>
                 </div>
 
-                <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.5rem",
+                    marginTop: "0.5rem",
+                  }}
+                >
                   <button
                     type="button"
                     className={styles.btnPrimary}
                     onClick={handleUploadBaseline}
-                    disabled={loading || !!calibrationData || !t1BvpFile || !t1EdaFile}
+                    disabled={
+                      loading || !!calibrationData || !t1BvpFile || !t1EdaFile
+                    }
                   >
-                    {loading && !calibrationData ? "Calibrating…" : "Create Session & Calibrate T1"}
+                    {loading && !calibrationData
+                      ? "Calibrating…"
+                      : "Create Session & Calibrate T1"}
                   </button>
                   {session && (
-                    <button type="button" className={styles.btnSecondary} onClick={handleReset}>
+                    <button
+                      type="button"
+                      className={styles.btnSecondary}
+                      onClick={handleReset}
+                    >
                       Reset Session
                     </button>
                   )}
                 </div>
 
                 {calibrationData && (
-                  <div className={styles.diagPanel} style={{ marginTop: "0.5rem" }}>
+                  <div
+                    className={styles.diagPanel}
+                    style={{ marginTop: "0.5rem" }}
+                  >
                     <div className={styles.diagRow}>
                       <strong>Calibration Status:</strong>
                       <span style={{ color: "var(--good)", fontWeight: 700 }}>
@@ -360,7 +455,9 @@ export default function Physiological() {
                     </div>
                     <div className={styles.diagRow}>
                       <span>Calibration Windows:</span>
-                      <strong>{calibrationData.calibration_windows} (85.0s protocol)</strong>
+                      <strong>
+                        {calibrationData.calibration_windows} (85.0s protocol)
+                      </strong>
                     </div>
                     <div className={styles.diagRow}>
                       <span>Method:</span>
@@ -377,10 +474,13 @@ export default function Physiological() {
                 Step 2: Task Inference (T2 Speech / T3 Arithmetic ≥40s)
               </h2>
               <p className={styles.sub}>
-                Upload active stress recordings to evaluate distress recognition.
+                Upload active stress recordings to evaluate distress
+                recognition.
               </p>
 
-              <div style={{ display: "grid", gap: "0.75rem", marginTop: "1rem" }}>
+              <div
+                style={{ display: "grid", gap: "0.75rem", marginTop: "1rem" }}
+              >
                 <label className={styles.field}>
                   <span className={styles.label}>Protocol Task</span>
                   <select
@@ -388,36 +488,52 @@ export default function Physiological() {
                     value={activeTaskId}
                     onChange={(e) => setActiveTaskId(e.target.value)}
                   >
-                    <option value="T2">Task 2 — Speech Stressor (Public Speaking)</option>
-                    <option value="T3">Task 3 — Mental Arithmetic Stressor</option>
+                    <option value="T2">
+                      Task 2 — Speech Stressor (Public Speaking)
+                    </option>
+                    <option value="T3">
+                      Task 3 — Mental Arithmetic Stressor
+                    </option>
                   </select>
                 </label>
 
                 <div className={styles.uploadSection}>
                   <label className={styles.dropBox}>
                     <FileText size={22} color="#2f6fe4" />
-                    <span className={styles.dropTitle}>{activeTaskId} BVP File (.csv)</span>
+                    <span className={styles.dropTitle}>
+                      {activeTaskId} BVP File (.csv)
+                    </span>
                     <span className={styles.dropSub}>
-                      {taskBvpFile ? taskBvpFile.name : "Choose BVP (64 Hz, ≥40s)"}
+                      {taskBvpFile
+                        ? taskBvpFile.name
+                        : "Choose BVP (64 Hz, ≥40s)"}
                     </span>
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setTaskBvpFile(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setTaskBvpFile(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                     />
                   </label>
 
                   <label className={styles.dropBox}>
                     <FileText size={22} color="#2f6fe4" />
-                    <span className={styles.dropTitle}>{activeTaskId} EDA File (.csv)</span>
+                    <span className={styles.dropTitle}>
+                      {activeTaskId} EDA File (.csv)
+                    </span>
                     <span className={styles.dropSub}>
-                      {taskEdaFile ? taskEdaFile.name : "Choose EDA (4 Hz, ≥40s)"}
+                      {taskEdaFile
+                        ? taskEdaFile.name
+                        : "Choose EDA (4 Hz, ≥40s)"}
                     </span>
                     <input
                       type="file"
                       accept=".csv,.txt"
-                      onChange={(e) => setTaskEdaFile(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setTaskEdaFile(e.target.files?.[0] || null)
+                      }
                       style={{ display: "none" }}
                     />
                   </label>
@@ -428,9 +544,16 @@ export default function Physiological() {
                     type="button"
                     className={styles.btnSuccess}
                     onClick={handleRunTask}
-                    disabled={loading || !calibrationData || !taskBvpFile || !taskEdaFile}
+                    disabled={
+                      loading ||
+                      !calibrationData ||
+                      !taskBvpFile ||
+                      !taskEdaFile
+                    }
                   >
-                    {loading && calibrationData ? "Evaluating Windows…" : `Run ${activeTaskId} Inference`}
+                    {loading && calibrationData
+                      ? "Evaluating Windows…"
+                      : `Run ${activeTaskId} Inference`}
                   </button>
                 </div>
               </div>
@@ -446,12 +569,17 @@ export default function Physiological() {
                   <p className={styles.metricLabel}>Dominant Classification</p>
                   <p
                     className={styles.metricValue}
-                    data-tone={taskResult.summary?.dominant_state === "distress" ? "high" : "good"}
+                    data-tone={
+                      taskResult.summary?.dominant_state === "distress"
+                        ? "high"
+                        : "good"
+                    }
                   >
                     {taskResult.summary?.dominant_state?.toUpperCase() ?? "—"}
                   </p>
                   <p className={styles.metricNote}>
-                    {taskResult.summary?.stress_percentage?.toFixed(1)}% Distress Windows
+                    {taskResult.summary?.stress_percentage?.toFixed(1)}%
+                    Distress Windows
                   </p>
                 </div>
 
@@ -468,9 +596,12 @@ export default function Physiological() {
                 </div>
 
                 <div className={styles.card}>
-                  <p className={styles.metricLabel}>Accepted Protocol Windows</p>
+                  <p className={styles.metricLabel}>
+                    Accepted Protocol Windows
+                  </p>
                   <p className={styles.metricValue}>
-                    {taskResult.summary?.reliable_windows} / {taskResult.summary?.total_windows}
+                    {taskResult.summary?.reliable_windows} /{" "}
+                    {taskResult.summary?.total_windows}
                   </p>
                   <p className={styles.metricNote}>30 s windows, 5 s stride</p>
                 </div>
@@ -482,8 +613,9 @@ export default function Physiological() {
                   Live Window-Level Trajectory · {scoreLabel}
                 </h2>
                 <p className={styles.sub}>
-                  Evaluated with 30 s temporal windows and 5 s sliding stride. Separate axis used
-                  strictly for {modelVersion.toUpperCase()} output.
+                  Evaluated with 30 s temporal windows and 5 s sliding stride.
+                  Separate axis used strictly for {modelVersion.toUpperCase()}{" "}
+                  output.
                 </p>
 
                 <div style={{ height: "300px", marginTop: "1rem" }}>
@@ -495,7 +627,9 @@ export default function Physiological() {
                       <CartesianGrid stroke="#e9e9f1" strokeDasharray="3 3" />
                       <XAxis dataKey="name" stroke="#6b6b7b" />
                       <YAxis
-                        domain={modelVersion === "v3" ? [0, 1] : ["auto", "auto"]}
+                        domain={
+                          modelVersion === "v3" ? [0, 1] : ["auto", "auto"]
+                        }
                         stroke="#6b6b7b"
                       />
                       <Tooltip
@@ -528,18 +662,34 @@ export default function Physiological() {
 
                 {/* Plain-Language Interpretation */}
                 {summaryData?.interpretation && (
-                  <div className={styles.notice} style={{ marginBottom: "1rem" }}>
-                    <strong>System Interpretation:</strong> {summaryData.interpretation}
+                  <div
+                    className={styles.notice}
+                    style={{ marginBottom: "1rem" }}
+                  >
+                    <strong>System Interpretation:</strong>{" "}
+                    {summaryData.interpretation}
                   </div>
                 )}
 
                 {/* Visible Warnings List */}
                 {taskResult.warnings && taskResult.warnings.length > 0 && (
                   <div style={{ marginBottom: "1rem" }}>
-                    <p style={{ fontWeight: 600, color: "var(--warn)", marginBottom: "0.4rem" }}>
+                    <p
+                      style={{
+                        fontWeight: 600,
+                        color: "var(--warn)",
+                        marginBottom: "0.4rem",
+                      }}
+                    >
                       Active Model Warnings:
                     </p>
-                    <ul style={{ paddingLeft: "1.2rem", margin: 0, fontSize: "0.85rem" }}>
+                    <ul
+                      style={{
+                        paddingLeft: "1.2rem",
+                        margin: 0,
+                        fontSize: "0.85rem",
+                      }}
+                    >
                       {taskResult.warnings.map((w, idx) => (
                         <li key={idx} style={{ marginBottom: "0.25rem" }}>
                           {w}
@@ -552,7 +702,9 @@ export default function Physiological() {
                 {/* Diagnostics Metadata */}
                 {taskResult.diagnostics && (
                   <div className={styles.diagPanel}>
-                    <p style={{ fontWeight: 600, marginBottom: "0.3rem" }}>Pipeline Diagnostics:</p>
+                    <p style={{ fontWeight: 600, marginBottom: "0.3rem" }}>
+                      Pipeline Diagnostics:
+                    </p>
                     {Object.entries(taskResult.diagnostics).map(([k, v]) => {
                       if (typeof v === "object" && v !== null) return null;
                       if (k === "probability_calibrated") return null;
@@ -577,10 +729,18 @@ export default function Physiological() {
            ========================================== */
         <>
           <label className={styles.field}>
-            <span className={styles.label}>Physiological Dataset / Hardware Cohort (Replay)</span>
-            <select className={styles.select} value={dataset} onChange={(e) => setDataset(e.target.value)}>
+            <span className={styles.label}>
+              Physiological Dataset / Hardware Cohort (Replay)
+            </span>
+            <select
+              className={styles.select}
+              value={dataset}
+              onChange={(e) => setDataset(e.target.value)}
+            >
               {DATASETS.map((d) => (
-                <option key={d.id} value={d.id}>{d.label}</option>
+                <option key={d.id} value={d.id}>
+                  {d.label}
+                </option>
               ))}
             </select>
           </label>
@@ -592,7 +752,8 @@ export default function Physiological() {
               <section className={styles.controls}>
                 <label className={styles.field}>
                   <span className={styles.label}>
-                    Participant <span className={styles.hint}>(5 of 56 in this build)</span>
+                    Participant{" "}
+                    <span className={styles.hint}>(5 of 56 in this build)</span>
                   </span>
                   <select
                     className={styles.select}
@@ -651,9 +812,15 @@ export default function Physiological() {
                       <p className={styles.metricLabel}>Predicted State</p>
                       <p
                         className={styles.metricValue}
-                        data-tone={rPred ? (rPred.c === 1 ? "high" : "good") : undefined}
+                        data-tone={
+                          rPred ? (rPred.c === 1 ? "high" : "good") : undefined
+                        }
                       >
-                        {rPred ? (rPred.c === 1 ? "STRESS" : "NON-STRESS") : "—"}
+                        {rPred
+                          ? rPred.c === 1
+                            ? "STRESS"
+                            : "NON-STRESS"
+                          : "—"}
                       </p>
                       <p className={styles.metricNote}>
                         {rPred ? `Class ${rPred.c}` : "No prediction"}
@@ -662,18 +829,30 @@ export default function Physiological() {
 
                     <div className={styles.card}>
                       <p className={styles.metricLabel}>Distress Score</p>
-                      <p className={styles.metricValue}>{rStress === null ? "—" : pct(rStress)}</p>
-                      <p className={styles.metricNote}>{TASKS[rw.task] ?? "—"}</p>
+                      <p className={styles.metricValue}>
+                        {rStress === null ? "—" : pct(rStress)}
+                      </p>
+                      <p className={styles.metricNote}>
+                        {TASKS[rw.task] ?? "—"}
+                      </p>
                     </div>
 
                     <div className={styles.card}>
                       <p className={styles.metricLabel}>Ground Truth</p>
-                      <p className={styles.metricValue}>{rw.label === 1 ? "Stress" : "Rest"}</p>
+                      <p className={styles.metricValue}>
+                        {rw.label === 1 ? "Stress" : "Rest"}
+                      </p>
                       <p
                         className={styles.metricNote}
-                        data-tone={rMatch === null ? undefined : rMatch ? "good" : "high"}
+                        data-tone={
+                          rMatch === null ? undefined : rMatch ? "good" : "high"
+                        }
                       >
-                        {rMatch === null ? "—" : rMatch ? "✓ MATCH" : "✗ MISMATCH"}
+                        {rMatch === null
+                          ? "—"
+                          : rMatch
+                            ? "✓ MATCH"
+                            : "✗ MISMATCH"}
                       </p>
                     </div>
 
@@ -689,9 +868,13 @@ export default function Physiological() {
                   <div className={styles.body}>
                     <div className={styles.side}>
                       <section className={styles.card}>
-                        <h2 className={styles.sectionTitle}>Distress Score Analysis</h2>
+                        <h2 className={styles.sectionTitle}>
+                          Distress Score Analysis
+                        </h2>
                         {rStress === null ? (
-                          <p className={styles.qText}>No prediction for this window and model.</p>
+                          <p className={styles.qText}>
+                            No prediction for this window and model.
+                          </p>
                         ) : (
                           <BarRow
                             label="Distress Score"
@@ -702,24 +885,37 @@ export default function Physiological() {
                       </section>
 
                       <section className={styles.card}>
-                        <p className={styles.qTitle}>Signal Quality Gate &amp; Telemetry</p>
+                        <p className={styles.qTitle}>
+                          Signal Quality Gate &amp; Telemetry
+                        </p>
                         <p className={styles.qState} data-ok={rValid}>
                           {rValid
                             ? "VALID (Active Waveform Dynamics)"
                             : "DEGRADED (Zero-Variance Flatline)"}
                         </p>
                         <p className={styles.qText}>
-                          Window: {rw.nBvp} BVP samples (64 Hz) · {rw.nEda} EDA samples (4 Hz)
+                          Window: {rw.nBvp} BVP samples (64 Hz) · {rw.nEda} EDA
+                          samples (4 Hz)
                           <br />
-                          BVP Std Dev: <span className={styles.mono}>{fixed(rw.bvpStd)}</span> | EDA
-                          Std Dev: <span className={styles.mono}>{fixed(rw.edaStd)}</span>
+                          BVP Std Dev:{" "}
+                          <span className={styles.mono}>
+                            {fixed(rw.bvpStd)}
+                          </span>{" "}
+                          | EDA Std Dev:{" "}
+                          <span className={styles.mono}>
+                            {fixed(rw.edaStd)}
+                          </span>
                           <br />
                           Flatline check:{" "}
-                          <span className={rBvpFlat ? styles.fail : styles.pass}>
+                          <span
+                            className={rBvpFlat ? styles.fail : styles.pass}
+                          >
                             {rBvpFlat ? "FAIL (BVP Flatline)" : "PASS"}
                           </span>{" "}
                           ·{" "}
-                          <span className={rEdaFlat ? styles.fail : styles.pass}>
+                          <span
+                            className={rEdaFlat ? styles.fail : styles.pass}
+                          >
                             {rEdaFlat ? "FAIL (EDA Flatline)" : "PASS"}
                           </span>
                         </p>
@@ -729,18 +925,26 @@ export default function Physiological() {
                     <div className={styles.charts}>
                       <section className={styles.card}>
                         <p className={styles.chartTitle}>
-                          BVP Channel · 64 Hz source (drawn at 32 Hz) · 30 s Window · Ground Truth:{" "}
-                          {rTruth}
-                          {rStress === null ? "" : ` · Distress Score = ${pct(rStress)}`}
+                          BVP Channel · 64 Hz source (drawn at 32 Hz) · 30 s
+                          Window · Ground Truth: {rTruth}
+                          {rStress === null
+                            ? ""
+                            : ` · Distress Score = ${pct(rStress)}`}
                         </p>
                         <div className={styles.chartBox}>
-                          <SignalChart data={rBvpData} color="#0e9f8e" name="BVP" unit="V" />
+                          <SignalChart
+                            data={rBvpData}
+                            color="#0e9f8e"
+                            name="BVP"
+                            unit="V"
+                          />
                         </div>
                       </section>
 
                       <section className={styles.card}>
                         <p className={styles.chartTitle}>
-                          Electrodermal Activity (EDA/GSR) · 4 Hz · Tonic/Phasic Skin Conductance
+                          Electrodermal Activity (EDA/GSR) · 4 Hz · Tonic/Phasic
+                          Skin Conductance
                         </p>
                         <div className={styles.chartBox}>
                           <SignalChart
