@@ -6,7 +6,6 @@ export const OVERVIEW = {
   highlights: [
     { value: "98.2%", label: "UBFC Rest-Calib RF · balanced accuracy" },
     { value: "0.968", label: "Upper-Face RF (19f) · AUROC" },
-    { value: "89.9%", label: "WESAD LOSO accuracy" },
     { value: "71", label: "Benchmark subjects" },
   ],
 
@@ -20,11 +19,6 @@ export const OVERVIEW = {
       label: "Video Engine",
       value: "Active",
       note: "19-Feature Clean Upper-Face Model",
-    },
-    {
-      label: "Decision Engine",
-      value: "Physio-First",
-      note: "70:30 Dynamic Quality Gating",
     },
     {
       label: "Benchmark Cohorts",
