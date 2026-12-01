@@ -569,6 +569,7 @@ export default function Physiological() {
                     <p style={{ fontWeight: 600, marginBottom: "0.3rem" }}>Pipeline Diagnostics:</p>
                     {Object.entries(taskResult.diagnostics).map(([k, v]) => {
                       if (typeof v === "object" && v !== null) return null;
+                      if (k === "probability_calibrated") return null;
                       return (
                         <div key={k} className={styles.diagRow}>
                           <span style={{ textTransform: "capitalize" }}>
