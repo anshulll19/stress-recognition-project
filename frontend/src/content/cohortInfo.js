@@ -1,5 +1,4 @@
-// Values copied from models/deployment_candidate/manifest.json,
-// demo/ui/tab_physio.py (CLAS audit) and CLASInferenceAdapter.get_audit_summary().
+// Values copied from models/deployment_candidate/manifest.json.
 export const WESAD = {
   rows: [
     ["Model", "CNN-TCN-LSTM (classifier.keras)"],
@@ -13,36 +12,3 @@ export const WESAD = {
   ],
   note: "Subject-level validation was used for checkpoint selection. This score is not an independent test result and must not be reported as the corrected LOSO performance.",
 };
-
-export const CLAS = {
-  warning:
-    "Inference deliberately disabled. The repository has a self-supervised Masked Autoencoder (MAE) encoder for CLAS, but no trained classification head exists. In line with the project's integrity standards, fabricated predictions are strictly prohibited.",
-  findings: [
-    ["Dataset present", "false (data/clas/clas_binary.npz)"],
-    ["Pretrained encoder weights", "false (models/pretrained_clas_mae_encoder.weights.h5)"],
-    ["Architecture", "CNN_TCN_Encoder_Deconv_Decoder"],
-    ["Labels used during MAE pretraining", "false (self-supervised masked reconstruction only)"],
-    ["Trained classification head", "None (no checkpoint found)"],
-  ],
-};
-
-export const CROSS_DATASET = [
-  {
-    experiment: "E2 (WESAD → CLAS)",
-    train: "WESAD (Empatica E4 BVP)",
-    test: "CLAS (Shimmer3 PPG)",
-    accuracy: "62.6%",
-    f1: "0.4026",
-    auc: "0.3670 (sub-random)",
-    outcome: "Severe domain collapse due to sensor and protocol mismatch",
-  },
-  {
-    experiment: "E3 (CLAS → WESAD)",
-    train: "CLAS (Shimmer3 PPG)",
-    test: "WESAD (Empatica E4 BVP)",
-    accuracy: "23.9%",
-    f1: "0.2176",
-    auc: "0.2226 (inverted ranking)",
-    outcome: "Systematic polarity/signal inversion between photoplethysmography hardware",
-  },
-];

@@ -272,23 +272,6 @@ export default function Trends() {
           models/ubfc_deployment/loso_per_subject.csv is not in this repository, so no table is
           shown (the Streamlit app skips it the same way).
         </p>
-
-        <div className={styles.caveat} role="note">
-          <strong>Cross-Dataset Hardware Incompatibility (CLAS transfer failure):</strong> CLAS
-          inference is permanently blocked. Evaluation experiments showed cross-dataset transfer
-          failure (AUROC 0.223–0.367) resulting from:
-          <ol>
-            <li>
-              Optical transmission vs wrist reflection sensor physics mismatch (Shimmer3 finger
-              clip vs Empatica E4 wristband)
-            </li>
-            <li>Cognitive load vs Trier Social Stressor task divergence</li>
-            <li>
-              Lack of supervised classification weights in the CLAS self-supervised MAE encoder
-              checkpoint
-            </li>
-          </ol>
-        </div>
       </section>
     </div>
   );

@@ -41,7 +41,6 @@ const TASKS = {
 const DATASETS = [
   { id: "ubfc", label: "UBFC-Phys (BVP + EDA · 56 Participants · 30 s windows, 5 s stride)" },
   { id: "wesad", label: "WESAD (Wrist BVP · Empatica E4 · 15 Subjects · 60 s Windows)" },
-  { id: "clas", label: "CLAS Sensor Transfer Audit (Permanent Blocker)" },
 ];
 
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
@@ -250,13 +249,6 @@ export default function Physiological() {
           onClick={() => setActiveTab("live")}
         >
           Live Physiological Inference (V3 RF / V5 SVM)
-        </button>
-        <button
-          type="button"
-          className={`${styles.toggleBtn} ${activeTab === "replay" ? styles.toggleBtnActive : ""}`}
-          onClick={() => setActiveTab("replay")}
-        >
-          Replay (historical LSTM results)
         </button>
       </div>
 

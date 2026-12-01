@@ -35,7 +35,6 @@ export const OVERVIEW = {
     { name: "WESAD CNN-TCN-LSTM", status: "READY", tone: "good" },
     { name: "UBFC Rest-Calib RF", status: "BAcc 98.2%", tone: "good" },
     { name: "Upper-Face RF (19f)", status: "AUROC 0.968", tone: "good" },
-    { name: "CLAS Cross-Transfer", status: "BLOCKED", tone: "warn" },
   ],
 
   architecture: {
@@ -92,11 +91,6 @@ export const OVERVIEW = {
         label: "Face Occlusion Gate:",
         value: "ACTIVE (<30% Face Triggers Fallback)",
         tone: "good",
-      },
-      {
-        label: "CLAS Integrity Guard:",
-        value: "ENFORCED (Incompatible Physics)",
-        tone: "warn",
       },
     ],
   },
