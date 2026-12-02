@@ -33,6 +33,7 @@ else:
 from backend.physiology_api import get_session_or_404
 from backend.video_api import get_video_result_or_404, normalize_task_id, _VIDEO_STORE_LOCK
 from backend.schemas.fusion import FusionRequest, FusionResponse
+from backend.diagnostic_engine import StressDiagnosticEngine
 
 router = APIRouter(prefix="/api/fusion", tags=["fusion"])
 
@@ -235,6 +236,11 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
             )
 
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    diagnostic_report = StressDiagnosticEngine.evaluate(
+        fusion_score=blend_score,
+        physio_prob=phys_score,
+        video_prob=video_score,
+    )
 
     return FusionResponse(
         physiology_session_id=sess.session_id,
@@ -269,4 +275,5 @@ def analyze_multimodal(request: FusionRequest) -> FusionResponse:
         latency_ms=latency_ms,
         warnings=warnings,
         scientific_disclaimer=SCIENTIFIC_DISCLAIMER,
+        diagnostic=diagnostic_report,
     )

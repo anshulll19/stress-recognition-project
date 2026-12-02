@@ -1068,6 +1068,85 @@ export default function Multimodal() {
                     Re-evaluate Blend
                   </button>
                 </div>
+
+                {fusionResult?.diagnostic && (
+                  <div
+                    style={{
+                      borderLeft: `6px solid ${fusionResult.diagnostic.hex_color}`,
+                      background: "rgba(255, 255, 255, 0.04)",
+                      borderRadius: "12px",
+                      padding: "1.25rem",
+                      marginTop: "1.25rem",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <h3 style={{ margin: 0 }}>{fusionResult.diagnostic.level}</h3>
+                      <span
+                        style={{
+                          background: fusionResult.diagnostic.hex_color,
+                          color: "#000",
+                          fontWeight: 700,
+                          padding: "0.25rem 0.75rem",
+                          borderRadius: "999px",
+                          fontSize: "0.85rem",
+                        }}
+                      >
+                        {fusionResult.diagnostic.severity_code} •{" "}
+                        {fusionResult.diagnostic.score_percent}%
+                      </span>
+                    </div>
+
+                    <p style={{ marginTop: "0.75rem", opacity: 0.9 }}>
+                      {fusionResult.diagnostic.summary}
+                    </p>
+
+                    <ul>
+                      {fusionResult.diagnostic.physiological_indicators.map(
+                        (item, idx) => (
+                          <li key={idx}>{item}</li>
+                        )
+                      )}
+                    </ul>
+
+                    <div
+                      style={{
+                        marginTop: "1rem",
+                        padding: "1rem",
+                        background: "rgba(0, 0, 0, 0.12)",
+                        borderRadius: "8px",
+                      }}
+                    >
+                      <strong>
+                        Prescribed Protocol:{" "}
+                        {fusionResult.diagnostic.recommended_breathing.name}
+                      </strong>
+                      <div style={{ fontSize: "0.95rem", margin: "0.35rem 0" }}>
+                        Pattern:{" "}
+                        {fusionResult.diagnostic.recommended_breathing.pattern} (
+                        {fusionResult.diagnostic.recommended_breathing.cycles}{" "}
+                        cycles)
+                      </div>
+                      <p style={{ fontSize: "0.88rem", opacity: 0.85, margin: "0.5rem 0" }}>
+                        {fusionResult.diagnostic.recommended_breathing.mechanism}
+                      </p>
+                      <ul style={{ marginBottom: 0 }}>
+                        {fusionResult.diagnostic.secondary_actions.map(
+                          (act, idx) => (
+                            <li key={idx}>{act}</li>
+                          )
+                        )}
+                      </ul>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className={styles.blendUnavailable}>

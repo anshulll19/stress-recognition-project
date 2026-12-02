@@ -1,7 +1,9 @@
 """Tab 3: Multimodal Decision-Level Late Fusion."""
+import time
 import pandas as pd
 import streamlit as st
 
+from backend.diagnostic_engine import StressDiagnosticEngine
 from demo.adapters.fusion_adapter import MultimodalFusionAdapter
 from demo.utils.visualization import plot_multimodal_comparison
 
@@ -102,6 +104,60 @@ def render_tab_fusion(fusion_adapter: MultimodalFusionAdapter):
     # Visual Comparison Bar Chart (Side by Side Unimodal)
     fig = plot_multimodal_comparison(meta["p_physio"], meta["p_video"])
     st.pyplot(fig)
+
+    # Diagnostic Tier & Guided Breathing Protocol
+    diag = StressDiagnosticEngine.evaluate(
+        fusion_score=float(pred_res.probabilities[1]),
+        physio_prob=meta.get("p_physio"),
+        video_prob=meta.get("p_video"),
+    )
+    if diag is not None:
+        st.divider()
+        st.subheader("Multimodal Stress Diagnostic & Regulation Protocol")
+
+        col1, col2 = st.columns([1, 2])
+        with col1:
+            st.metric(
+                label="Diagnostic Classification",
+                value=diag["level"],
+                delta=f"{diag['score_percent']}% Distress Index",
+                delta_color="inverse",
+            )
+            st.caption(f"**Severity Band:** `{diag['severity_code']}`")
+
+        with col2:
+            st.info(diag["summary"])
+            for note in diag["physiological_indicators"]:
+                st.markdown(f"- {note}")
+
+        protocol = diag["recommended_breathing"]
+        with st.expander(f"Recommended Exercise: {protocol['name']} ({protocol['pattern']})", expanded=True):
+            st.write(f"**Physiological Mechanism:** {protocol['mechanism']}")
+            st.markdown("**Actionable Steps:**")
+            for action in diag["secondary_actions"]:
+                st.markdown(f"- {action}")
+
+            if st.button("Start Guided Breathing Pacer", key="start_breathing_pacer"):
+                phase_text = st.empty()
+                progress_bar = st.progress(0)
+                for cycle in range(1, protocol["cycles"] + 1):
+                    phases = [
+                        ("Inhale deeply through nose...", protocol["inhale_sec"]),
+                        ("Hold gently...", protocol["hold_in_sec"]),
+                        ("Exhale slowly through mouth...", protocol["exhale_sec"]),
+                        ("Hold empty...", protocol["hold_out_sec"]),
+                    ]
+                    for label, sec in phases:
+                        if sec <= 0:
+                            continue
+                        steps = int(sec * 10)
+                        for s in range(steps):
+                            phase_text.markdown(
+                                f"### Cycle {cycle}/{protocol['cycles']} — **{label}** ({sec - s * 0.1:.1f}s)"
+                            )
+                            progress_bar.progress((s + 1) / steps)
+                            time.sleep(0.1)
+                phase_text.success("Breathing protocol complete. Re-run fusion window to verify down-regulation.")
 
     # Fusion Benchmark Summary Table
     st.markdown("#### Validated Late Fusion Benchmark Results (18 Participants, 972 Windows)")

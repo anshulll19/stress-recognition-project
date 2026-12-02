@@ -11,6 +11,33 @@ from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
+class BreathingProtocolSchema(BaseModel):
+    """Paced breathing protocol recommended for a diagnostic tier."""
+    name: str
+    pattern: str
+    inhale_sec: float
+    hold_in_sec: float
+    exhale_sec: float
+    hold_out_sec: float
+    cycles: int
+    duration_sec: int
+    mechanism: str
+
+
+class DiagnosticSchema(BaseModel):
+    """Structured diagnostic tier and regulation guidance derived from fusion output."""
+    score_normalized: float
+    score_percent: float
+    tier_id: int
+    level: str
+    severity_code: str
+    hex_color: str
+    summary: str
+    physiological_indicators: List[str]
+    recommended_breathing: BreathingProtocolSchema
+    secondary_actions: List[str]
+
+
 class FusionRequest(BaseModel):
     """Payload to fuse a calibrated physiology task with a stored video result."""
     physiology_session_id: str = Field(..., min_length=1, description="Active physiology session identifier")
@@ -64,3 +91,4 @@ class FusionResponse(BaseModel):
     latency_ms: float
     warnings: List[str] = Field(default_factory=list)
     scientific_disclaimer: str
+    diagnostic: Optional[DiagnosticSchema] = None
