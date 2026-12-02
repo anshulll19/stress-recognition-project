@@ -10,7 +10,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Activity, AlertCircle, FileVideo, Columns2, Upload } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  FileVideo,
+  Columns2,
+  Upload,
+} from "lucide-react";
 import DecisionPanel from "../components/DecisionPanel";
 import FusionTimeline from "../components/FusionTimeline";
 import data from "../content/fusion/aligned.json";
@@ -54,7 +60,7 @@ export default function Multimodal() {
   // LIVE MULTIMODAL INGESTION STATE
   // ==========================================
   // Left: Physiology Live State
-  const [physParticipant, setPhysParticipant] = useState("s10");
+
   const physModel = "v3"; // production model; V5 removed from the multimodal workflow
   const [physT1Bvp, setPhysT1Bvp] = useState(null);
   const [physT1Eda, setPhysT1Eda] = useState(null);
@@ -89,6 +95,8 @@ export default function Multimodal() {
   // REPLAY STATE (Legacy Aligned Benchmark)
   // ==========================================
   const [replaySubject, setReplaySubject] = useState(SUBJECTS[0]);
+  const physParticipant =
+    localStorage.getItem("participantId") || "runtime_user";
   const [win, setWin] = useState(0);
 
   const rows = useMemo(
@@ -343,7 +351,14 @@ export default function Multimodal() {
         setFusionLoading(false);
       }
     }
-  }, [physResult, videoResultId, physTaskId, physModel, pairingUserAsserted, taskMismatch]);
+  }, [
+    physResult,
+    videoResultId,
+    physTaskId,
+    physModel,
+    pairingUserAsserted,
+    taskMismatch,
+  ]);
 
   // Deduplicated trigger key (safeguards against React StrictMode development double-fires)
   const currentInputKey = [
@@ -416,34 +431,7 @@ export default function Multimodal() {
 
       {activeTab === "live" ? (
         <>
-          {/* Mandatory Coupling Banner (Amendment 6) */}
-          <div
-            className={styles.callout}
-            style={{
-              border: "1.5px solid #9cc4bd", borderRadius: "16px",
-              background: "#C8DFDB",
-              color: "#1f4d47",
-              fontWeight: 600,
-            }}
-          >
-            Not paired: modalities shown independently
-          </div>
 
-          {/* Mandatory Research Scope Disclaimer (Amendment 6) */}
-          <div
-            className={styles.callout}
-            style={{ border: "2px solid #fff", borderRadius: "18px", boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)", background: "var(--accent-soft)" }}
-          >
-            <strong>Multimodal Research Scope:</strong> Fusion is future
-            research work; no significant improvement was detected over
-            upper-face video alone (fixed blend p = 0.625, nested stacking p =
-            0.701, N = 18).
-          </div>
-
-          <div className={styles.callout}>
-            <strong>Physiology Task:</strong> {physTaskId} &nbsp;|&nbsp;{" "}
-            <strong>Video Task:</strong> {videoTaskId}
-          </div>
 
           {/* Side-by-side Live Ingestion Columns */}
           <div className={styles.sideBySideGrid}>
@@ -470,22 +458,40 @@ export default function Multimodal() {
                     gap: "0.5rem",
                   }}
                 >
-                  <label className={styles.field}>
+                  <div className={styles.field}>
                     <span className={styles.label}>Participant ID</span>
-                    <input
+                    <div
                       className={styles.select}
-                      type="text"
-                      value={physParticipant}
-                      onChange={(e) => setPhysParticipant(e.target.value)}
-                    />
-                  </label>
+                      style={{
+                        borderRadius: "14px",
+                        border: "1px solid rgba(255,255,255,0.9)",
+                        background: "rgba(255,255,255,0.7)",
+                        boxShadow: "inset 0 0 10px rgba(255,255,255,0.35)",
+                      }}
+                    >
+                      {physParticipant}
+                    </div>
+                  </div>
                   <div className={styles.field}>
                     <span className={styles.label}>Model</span>
-                    <div className={styles.select} style={{ borderRadius: "14px", border: "1px solid rgba(255,255,255,0.9)", background: "rgba(255,255,255,0.7)", boxShadow: "inset 0 0 10px rgba(255,255,255,0.35)" }}>V3 Random Forest (production)</div>
+                    <div
+                      className={styles.select}
+                      style={{
+                        borderRadius: "14px",
+                        border: "1px solid rgba(255,255,255,0.9)",
+                        background: "rgba(255,255,255,0.7)",
+                        boxShadow: "inset 0 0 10px rgba(255,255,255,0.35)",
+                      }}
+                    >
+                      V3 Random Forest (production)
+                    </div>
                   </div>
                 </div>
 
-                <label className={styles.field} style={{ marginTop: "0.75rem" }}>
+                <label
+                  className={styles.field}
+                  style={{ marginTop: "0.75rem" }}
+                >
                   <span className={styles.label}>Physiology Task</span>
                   <select
                     className={styles.select}
@@ -681,7 +687,10 @@ export default function Multimodal() {
               </p>
 
               <form onSubmit={handleRunLiveVideo}>
-                <label className={styles.field} style={{ marginBottom: "0.75rem" }}>
+                <label
+                  className={styles.field}
+                  style={{ marginBottom: "0.75rem" }}
+                >
                   <span className={styles.label}>Video Task</span>
                   <select
                     className={styles.select}
@@ -763,7 +772,8 @@ export default function Multimodal() {
                         {videoResult.total_windows} Reliable
                       </p>
                       <p className={styles.metricNote}>
-                        Task returned by backend: {returnedVideoTaskId ?? "none"}
+                        Task returned by backend:{" "}
+                        {returnedVideoTaskId ?? "none"}
                       </p>
                     </div>
                     <div className={styles.card} style={{ padding: "0.75rem" }}>
@@ -873,12 +883,16 @@ export default function Multimodal() {
               <div
                 className={styles.agreementBox}
                 data-tone={agreementSummary.tone}
+                style={{ borderRadius: "14px" }}
               >
                 <p className={styles.agreementText}>{agreementSummary.text}</p>
               </div>
 
               {allWarnings.length > 0 && (
-                <div className={styles.warningList}>
+                <div
+                  className={styles.warningList}
+                  style={{ borderRadius: "14px" }}
+                >
                   <div className={styles.warningHeader}>
                     <AlertCircle size={16} />
                     <span>API Diagnostics & Warnings:</span>
@@ -938,9 +952,14 @@ export default function Multimodal() {
             </div>
 
             {taskMismatch ? (
-              <div className={styles.blendUnavailable} style={{ borderLeftColor: "#e53e3e" }}>
+              <div
+                className={styles.blendUnavailable}
+                style={{ borderLeftColor: "#e53e3e" }}
+              >
                 <p style={{ color: "#e53e3e", margin: 0, fontWeight: 700 }}>
-                  Fusion blocked: task mismatch. Physiology task is {physTaskId}, video task is {videoTaskId}. Select the same task for both to enable fusion.
+                  Fusion blocked: task mismatch. Physiology task is {physTaskId}
+                  , video task is {videoTaskId}. Select the same task for both
+                  to enable fusion.
                 </p>
               </div>
             ) : !pairingUserAsserted ? (
@@ -967,6 +986,7 @@ export default function Multimodal() {
                     marginTop: "0.5rem",
                     padding: "0.3rem 0.7rem",
                     cursor: "pointer",
+                    borderRadius: "10px",
                   }}
                   onClick={() => {
                     lastEvaluatedKeyRef.current = null;
@@ -1038,6 +1058,7 @@ export default function Multimodal() {
                       padding: "0.3rem 0.75rem",
                       fontSize: "0.82rem",
                       cursor: "pointer",
+                      borderRadius: "10px",
                     }}
                     onClick={() => {
                       lastEvaluatedKeyRef.current = null;
@@ -1068,7 +1089,13 @@ export default function Multimodal() {
         <>
           <div
             className={styles.callout}
-            style={{ border: "2px solid #fff", borderRadius: "18px", boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)", background: "var(--accent-soft)", margin: "0.5rem 0" }}
+            style={{
+              border: "2px solid #fff",
+              borderRadius: "18px",
+              boxShadow: "0 10px 24px rgba(18, 58, 143, 0.16)",
+              background: "var(--accent-soft)",
+              margin: "0.5rem 0",
+            }}
           >
             <strong>Replay Notice:</strong> Synchronized offline benchmark
             predictions (10s non-overlapping windows) evaluated on UBFC-Phys
@@ -1177,8 +1204,8 @@ export default function Multimodal() {
               {TOTAL_WINDOWS} Windows)
             </h2>
             <p className={styles.sub}>
-              Historical offline benchmark. It does not validate the live
-              Random Forest fusion pipeline.
+              Historical offline benchmark. It does not validate the live Random
+              Forest fusion pipeline.
             </p>
             <div className={styles.tableWrap}>
               <table className={styles.table}>

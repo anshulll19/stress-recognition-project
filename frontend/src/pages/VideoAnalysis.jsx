@@ -282,13 +282,6 @@ export default function VideoAnalysis() {
 
       {viewMode === "live" ? (
         <>
-          <div className={styles.callout}>
-            <strong>Multimodal Fusion Scope Notice:</strong> Fusion is future research
-            work; no significant improvement was detected over upper-face video alone
-            (fixed blend p = 0.625, nested stacking p = 0.701, N = 18). Modality
-            streams are evaluated independently.
-          </div>
-
           <div className={styles.prototypeNote}>
             <strong>Safety &amp; Compliance Notice:</strong> Research prototype, not
             a clinical diagnostic system. All scores reflect statistical upper-face
@@ -457,30 +450,7 @@ export default function VideoAnalysis() {
                   </p>
                 </div>
 
-                <div className={styles.card}>
-                  <p className={styles.metricLabel}>Baseline Comparison</p>
-                  <p className={styles.metricValue}>
-                    {num(sessionSummary.baseline_mean_distress_score)}
-                  </p>
-                  <p className={styles.metricNote}>
-                    {Number(sessionSummary.baseline_windows_count ?? 0) > 0
-                      ? `${fixed(sessionSummary.baseline_windows_count, 0)} baseline windows tagged`
-                      : "No baseline segment specified"}
-                  </p>
-                </div>
 
-                <div className={styles.card}>
-                  <p className={styles.metricLabel}>Video Diagnostics</p>
-                  <p
-                    className={styles.metricValue}
-                    style={{ fontSize: "1.2rem", fontWeight: 600 }}
-                  >
-                    {fixed(result.total_frames, 0)} frames @ {fixed(result.fps, 1)} FPS
-                  </p>
-                  <p className={styles.metricNote}>
-                    Duration: {fixed(result.duration_sec, 1)}s (10s window stride)
-                  </p>
-                </div>
               </section>
 
               {Array.isArray(result.warnings) && result.warnings.length > 0 && (

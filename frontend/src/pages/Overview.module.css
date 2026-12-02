@@ -77,7 +77,7 @@
 .heroTitle {
   position: relative;
   z-index: 1;
-  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-size: clamp(1.3rem, 2vw, 1.7rem);
   font-weight: 300;
   line-height: 1.08;
   letter-spacing: -0.02em;

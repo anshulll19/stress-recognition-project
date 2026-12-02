@@ -13,7 +13,7 @@
 }
 
 .title {
-  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  font-size: clamp(1.3rem, 2vw, 1.7rem);
   font-weight: 300;
   letter-spacing: -0.02em;
 }
@@ -393,10 +393,11 @@
 
 .errBox {
   padding: 0.9rem 1.1rem;
-  background: var(--high-bg);
+  background: color-mix(in srgb, var(--high) 10%, transparent);
   color: var(--high);
   font-size: 0.88rem;
-  border-left: 4px solid var(--high);
+  border: 1px solid color-mix(in srgb, var(--high) 30%, transparent);
+  border-radius: 14px;
 }
 
 .diagPanel {

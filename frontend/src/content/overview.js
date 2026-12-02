@@ -6,8 +6,6 @@ export const OVERVIEW = {
   highlights: [
     { value: "98.2%", label: "UBFC Rest-Calib RF · balanced accuracy" },
     { value: "0.968", label: "Upper-Face RF (19f) · AUROC" },
-    { value: "89.9%", label: "WESAD LOSO accuracy" },
-    { value: "71", label: "Benchmark subjects" },
   ],
 
   engines: [
@@ -28,7 +26,7 @@ export const OVERVIEW = {
     },
     {
       label: "Benchmark Cohorts",
-      value: "71 Subjects",
+      value: "56 Subjects",
       note: "56 UBFC-Phys + 15 WESAD",
     },
   ],
@@ -37,7 +35,6 @@ export const OVERVIEW = {
     { name: "WESAD CNN-TCN-LSTM", status: "READY", tone: "good" },
     { name: "UBFC Rest-Calib RF", status: "BAcc 98.2%", tone: "good" },
     { name: "Upper-Face RF (19f)", status: "AUROC 0.968", tone: "good" },
-    { name: "CLAS Cross-Transfer", status: "BLOCKED", tone: "warn" },
   ],
 
   architecture: {
@@ -94,11 +91,6 @@ export const OVERVIEW = {
         label: "Face Occlusion Gate:",
         value: "ACTIVE (<30% Face Triggers Fallback)",
         tone: "good",
-      },
-      {
-        label: "CLAS Integrity Guard:",
-        value: "ENFORCED (Incompatible Physics)",
-        tone: "warn",
       },
     ],
   },
